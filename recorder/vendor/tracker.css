@@ -396,11 +396,12 @@ html {
 .vbvg-sub { flex: 1 1 100%; margin: 0; color: var(--color-muted); font-size: max(var(--fs-28), 16px); text-align: left; }
 .vbvg-rec { padding: 2px 4px 8px 40px; border-bottom: 1px solid var(--color-line); margin-bottom: 4px; }
 /* m4.2 (Robin 16 Nov): Clear this chapter, a secondary danger button beside Record <chapter>; only shown when the chapter has recorded verses */
-#vbvMap .vbvg-clearbtn { font: inherit; font-family: 'OpenDyslexic', system-ui, sans-serif; min-height: 48px; font-size: 16px; font-weight: 700; padding: 4px 18px; margin-left: 12px; background: #000; color: #ff8a80; border: 2px solid #ff8a80; border-radius: var(--radius-button); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
-#vbvMap .vbvg-clearbtn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+#vbvMap .vbvg-clearbtn, #vbvMap .vbvg-rerecbtn { font: inherit; font-family: 'OpenDyslexic', system-ui, sans-serif; min-height: 48px; font-size: 16px; font-weight: 700; padding: 4px 18px; margin-left: 12px; background: #000; color: #ff8a80; border: 2px solid #ff8a80; border-radius: var(--radius-button); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+#vbvMap .vbvg-rerecbtn { color: #facc15; border-color: #facc15; } /* re-record = amber, clear = red */
+#vbvMap .vbvg-clearbtn:focus-visible, #vbvMap .vbvg-rerecbtn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 #vbvMap .vbvg-recbtn { font: inherit; font-family: 'OpenDyslexic', system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
   font-size: 18px; font-weight: 700; padding: 4px 24px; background: #fff; color: #000; border: 2px solid #fff; border-radius: var(--radius-button); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
-@media (max-width: 600px) { .vbvg-rec { padding-left: 4px; } #vbvMap .vbvg-recbtn { width: 100%; } #vbvMap .vbvg-clearbtn { width: 100%; margin: 8px 0 0; } }
+@media (max-width: 600px) { .vbvg-rec { padding-left: 4px; } #vbvMap .vbvg-recbtn { width: 100%; } #vbvMap .vbvg-clearbtn, #vbvMap .vbvg-rerecbtn { width: 100%; margin: 8px 0 0; } }
 #vbv-home[data-vbv-level="chapters"] #vbvMap .dm-panel .dm-btns { display: none; } /* Record sits under each chapter instead */
 
 /* ---- vbv-phone.css ---- */

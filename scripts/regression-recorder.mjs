@@ -17,9 +17,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const INBOX = '1gTlRsu_nVCdeErA6uykcsGc3IikESxa2';
 const TOKEN_KEY = 'kjb1.google.token.v1';
 const PICK_KEY = 'vbv.drive.inboxFolder.v1';
-const REPORT = path.join(ROOT, 'scripts', 'regression-last.json');
+const REPORT = process.env.REGRESSION_REPORT || path.join(ROOT, 'scripts', 'regression-last.json');
 const VERSE_N = 20;
-const SHOT_DIR = '/workspace/builder-notes/new-recorder/screenshots';
+const SHOT_DIR = process.env.SHOT_DIR || '/workspace/builder-notes/new-recorder/screenshots';
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 function parseMeta(postData) {

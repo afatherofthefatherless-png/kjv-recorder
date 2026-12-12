@@ -76,6 +76,7 @@
     say('busy', 'Online save: checking\u2026');
     D.get(D.ref(db, path())).then(function (snap) {
       var cloud = snap.exists() ? snap.val() : null;
+      if (cloud && typeof cloud === 'object') cloud = Object.assign({ verses: {}, units: {}, cleared: {} }, cloud); // the database drops empty nodes: a copy holding only tombstones has no 'verses'
       mirror = cloud && typeof cloud === 'object' ? cloud : { verses: {}, units: {}, cleared: {} };
       if (cloud && VBVStages.valid(cloud)) VBVStages.absorb(cloud);
       ready = true;

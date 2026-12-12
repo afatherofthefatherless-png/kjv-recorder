@@ -17,6 +17,8 @@
   var worker = null;
   var checkSeq = 0;
   var recGen = 0;
+  var takeSeq = 0;
+  var latestTake = {}; // verse id -> token of that verse's newest take (or "pending" while it is being re-recorded); an older take's check may never act
   var SCRIPT_SRC = (document.currentScript && document.currentScript.src) || location.href;
 
   function refBookName(code) {
@@ -65,6 +67,74 @@
   var delAlert = function (id) { return alertTx("readwrite", function (s) { return s.delete(id); }); };
   var getAlert = function (id) { return alertTx("readonly", function (s) { return s.get(id); }); };
   var allAlerts = function () { return alertTx("readonly", function (s) { return s.getAll(); }); };
+  var noop = function () {};
+
+  /* ---------- fresh check for every take ---------- */
+  function takeSha(wav) {
+    return crypto.subtle.digest("SHA-256", wav).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
+  // A new take becomes its verse's newest straight away (token), then gets its sha256 (the same hash Drive stores).
+  function beginTake(take) {
+    take.token = "t" + Date.now() + "-" + (++takeSeq);
+    latestTake[take.verseId] = take.token;
+    return takeSha(take.wav).then(function (h) { take.sha256 = h; });
+  }
+  // A retake of this verse has started: its old fail flag goes now, and any check still running for an older take is dropped.
+  function startRetake(id) {
+    latestTake[id] = "pending";
+    return delAlert(id).catch(noop).then(updateCheckBadge);
+  }
+  // A fail flag is stale when a newer take of the verse has been saved since (different sha256, saved later than the flag was written).
+  function staleAlert(row) {
+    var rec = window.VBVStages && VBVStages.get(row.id);
+    return !!(rec && rec.sha256 && row.sha256 && rec.sha256 !== row.sha256 && Date.parse(rec.at) > Date.parse(row.at));
+  }
+  function liveAlerts() {
+    return allAlerts().then(function (rows) {
+      return (rows || []).filter(function (row) {
+        if (!staleAlert(row)) return true;
+        delAlert(row.id).catch(noop);
+        return false;
+      });
+    });
+  }
+  // Writes (or clears) the flag for a take's check result, only if that take is still its verse's newest. Returns the result used, or null if it was stale.
+  async function applyCheck(take, checked) {
+    if (latestTake[take.verseId] !== take.token) return null;
+    if (take.silent && checked.status === "ok") {
+      checked = { status: "flagged", note: "Silence, or no words heard", issues: ["Silence, or no words heard"], flags: [], silence: true };
+    }
+    if (checked.status === "flagged") {
+      await putAlert({
+        id: take.verseId,
+        file: take.fileName,
+        sha256: take.sha256,
+        note: checked.note || "Flagged",
+        issues: checked.issues || [],
+        flags: checked.flags || [],
+        silence: !!checked.silence,
+        wav: take.wav,
+        at: new Date().toISOString()
+      });
+    } else {
+      await delAlert(take.verseId).catch(noop);
+    }
+    return checked;
+  }
+  function showOutcome(checked) {
+    clearRam();
+    if (checked.status === "flagged") {
+      setStatus("Saved · flagged — see Checks", "warn");
+      updateCheckBadge();
+    } else if (checked.status === "not-checked") {
+      setStatus("Saved · Not checked", "warn");
+    } else if ($("recStatus").textContent === "Saving…" || $("recStatus").textContent === "") {
+      setStatus("Saved", "ok");
+    }
+    goNext();
+  }
 
   function setRam(take) {
     if (ramTake && ramTake.wav && ramTake !== take) ramTake.wav = null;
@@ -334,50 +404,21 @@
         retake: true
       };
       setRam(take);
-      var text = verseText(verseId);
-      var token = "t" + Date.now();
-      var checkP = runCheck({ verseId: take.verseId, takeToken: token, wav: take.wav, text: text });
+      await beginTake(take);
+      var checkP = runCheck({ verseId: take.verseId, takeToken: take.token, wav: take.wav, text: verseText(take.verseId) });
       if (VBV.setSaveState) VBV.setSaveState([{ index: take.verseId, state: "saving" }]);
-      var saveP = saveTake(take).catch(function (e) {
+      saveTake(take).catch(function (e) {
         var k = e && e.kind;
         if (k === "signin" || k === "auth" || k === "folder") {
           setStatus("Not signed in to Google Drive. Sign in, then it will upload.", "err");
         } else {
           setStatus((e && e.message) || "Not saved. Try again.", "err");
         }
-        return null;
       });
       var checked = await checkP;
       if (g !== recGen) return;
-      if (take.silent && checked.status === "ok") {
-        checked = { status: "flagged", note: "Silence, or no words heard", issues: ["Silence, or no words heard"], flags: [], silence: true };
-      }
-      if (checked.status === "ok") {
-        await delAlert(take.verseId).catch(function () {});
-        clearRam();
-        if ($("recStatus").textContent === "Saving…" || $("recStatus").textContent === "") setStatus("Saved", "ok");
-        goNext();
-      } else if (checked.status === "not-checked") {
-        await delAlert(take.verseId).catch(function () {});
-        clearRam();
-        setStatus("Saved · Not checked", "warn");
-        goNext();
-      } else {
-        await putAlert({
-          id: take.verseId,
-          file: take.fileName,
-          note: checked.note || "Flagged",
-          issues: checked.issues || [],
-          flags: checked.flags || [],
-          silence: !!checked.silence,
-          wav: take.wav,
-          at: new Date().toISOString()
-        });
-        clearRam();
-        setStatus("Saved · flagged — see Checks", "warn");
-        updateCheckBadge();
-        goNext();
-      }
+      checked = await applyCheck(take, checked);
+      if (checked) showOutcome(checked);
       return;
     }
 
@@ -401,6 +442,7 @@
     recording = true;
     updateToggle(true);
     setStatus("Recording…", "rec");
+    startRetake(verseId);
     warmupCheck();
   }
 
@@ -414,7 +456,7 @@
   /* ---------- Checks page ---------- */
   async function updateCheckBadge() {
     var rows = [];
-    try { rows = await allAlerts(); } catch (e) { rows = []; }
+    try { rows = await liveAlerts(); } catch (e) { rows = []; }
     var n = (rows || []).length;
     var badge = $("checkCount");
     if (badge) {
@@ -492,21 +534,34 @@
   }
   async function rerecordAlert(id) {
     if (listenAudio) { try { listenAudio.pause(); } catch (e) {} listenAudio = null; }
+    await startRetake(id);
     var p = String(id).split(".");
     var unit = VBV.idsFor ? VBV.idsFor(p[0], +p[1]) : { code: p[0], chapter: +p[1], name: verseRef(id).replace(/\.\d+$/, ""), ids: [id] };
     VBV.openVerseRecorder(unit, id);
   }
 
-  /* ---------- Clear this chapter (local register only; never Drive) ---------- */
+  /* ---------- Clear / re-record this chapter (local register only; never Drive) ---------- */
+  function resetChapter(code, ch, name) {
+    var unit = VBV.idsFor(code, ch);
+    try { VBVStages.clearChapter(code + "-" + ch, name); } catch (e) { console.warn(e); }
+    if (storage && storage.forget) try { storage.forget(unit.ids); } catch (e) {}
+    if (VBV.setSaveState) VBV.setSaveState(unit.ids.map(function (id) { return { index: id, state: null }; }));
+    unit.ids.forEach(function (id) { latestTake[id] = "reset"; delAlert(id).catch(noop); });
+    if (ramTake && unit.ids.indexOf(ramTake.verseId) >= 0) clearRam();
+    updateCheckBadge();
+    return unit;
+  }
   VBV.clearChapter = function (code, ch, label) {
     var name = label || (refBookName(code) + " " + ch);
     if (!confirm("Clear " + name + " on this page? This does not delete any file in Drive.")) return;
-    try { VBVStages.clearChapter(code + "-" + ch, name); } catch (e) { console.warn(e); }
-    var ids = VBV.idsFor ? VBV.idsFor(code, ch).ids : [];
-    if (storage && storage.forget) try { storage.forget(ids); } catch (e) {}
-    if (VBV.setSaveState) VBV.setSaveState(ids.map(function (id) { return { index: id, state: null }; }));
-    ids.forEach(function (id) { delAlert(id).catch(function () {}); });
-    updateCheckBadge();
+    resetChapter(code, ch, name);
+  };
+  // Wipes the chapter's old ticks and fail flags (and leaves the "cleared" tombstone so no sync brings them back), then opens it at verse 1.
+  VBV.rerecordChapter = function (code, ch, label) {
+    var name = label || (refBookName(code) + " " + ch);
+    if (!confirm("Re-record " + name + "? This clears its ticks and flags on this page and starts again at verse 1. It does not delete any file in Drive.")) return;
+    var unit = resetChapter(code, ch, name);
+    VBV.openVerseRecorder(unit, unit.ids[0]);
   };
 
   /* ---------- settings ---------- */
@@ -605,6 +660,7 @@
       ramTakes: function () { return window.__kjvRamTakes || 0; },
       alerts: allAlerts,
       currentVerse: function () { return verseId; },
+      // Test hook: stands in for Record/Stop. opts.skipCheck = instant check (silent -> flagged); opts.check = a check result (or a promise of one).
       injectTake: async function (opts) {
         opts = opts || {};
         if (opts.verseId) verseId = opts.verseId;
@@ -618,39 +674,18 @@
           silent: !!opts.silent,
           retake: true
         };
+        startRetake(take.verseId);
         setRam(take);
         setStatus("Saving…", "busy");
-        var text = verseText(verseId);
-        var token = "t" + Date.now();
-        var checkP = opts.skipCheck ? Promise.resolve({ status: opts.silent ? "flagged" : "ok", note: opts.silent ? "Silence, or no words heard" : "", issues: opts.silent ? ["Silence, or no words heard"] : [], flags: [], silence: !!opts.silent }) : runCheck({ verseId: take.verseId, takeToken: token, wav: take.wav, text: text });
+        await beginTake(take);
+        var checkP = opts.check ? Promise.resolve(opts.check)
+          : opts.skipCheck ? Promise.resolve({ status: opts.silent ? "flagged" : "ok", note: opts.silent ? "Silence, or no words heard" : "", issues: opts.silent ? ["Silence, or no words heard"] : [], flags: [], silence: !!opts.silent })
+          : runCheck({ verseId: take.verseId, takeToken: take.token, wav: take.wav, text: verseText(take.verseId) });
         if (VBV.setSaveState) VBV.setSaveState([{ index: take.verseId, state: "saving" }]);
         var saved = await saveTake(take).catch(function (e) { return { error: e }; });
-        var checked = await checkP;
-        if (take.silent && checked.status === "ok") {
-          checked = { status: "flagged", note: "Silence, or no words heard", issues: ["Silence, or no words heard"], flags: [], silence: true };
-        }
-        if (checked.status === "ok" || checked.status === "not-checked") {
-          await delAlert(take.verseId).catch(function () {});
-          clearRam();
-          if (checked.status === "ok") goNext();
-          else { setStatus("Saved · Not checked", "warn"); goNext(); }
-        } else {
-          await putAlert({
-            id: take.verseId,
-            file: take.fileName,
-            note: checked.note || "Flagged",
-            issues: checked.issues || [],
-            flags: checked.flags || [],
-            silence: !!checked.silence,
-            wav: take.wav,
-            at: new Date().toISOString()
-          });
-          clearRam();
-          setStatus("Saved · flagged — see Checks", "warn");
-          updateCheckBadge();
-          goNext();
-        }
-        return { saved: saved, checked: checked, ram: window.__kjvRamTakes, next: verseId };
+        var checked = await applyCheck(take, await checkP);
+        if (checked) showOutcome(checked);
+        return { saved: saved, checked: checked, stale: !checked, ram: window.__kjvRamTakes, next: verseId };
       }
     };
   }

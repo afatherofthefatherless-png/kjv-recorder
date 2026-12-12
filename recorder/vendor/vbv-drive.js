@@ -86,7 +86,8 @@
     function isSide(t) { return t.kind === 'stitch' || t.kind === 'passage'; } // m4.0: not a verse
     var waiters = new Map(); // m4.0: id -> {res, rej}; settled when Drive confirms (or gives up)
     function settle(id, e, r) { var w = waiters.get(id); if (!w) return; waiters.delete(id); if (e) w.rej(e); else w.res(r); }
-    function waitFor(p) { return p.then(function (q) { return new Promise(function (res, rej) { waiters.set(q.id, { res: function (r) { res(Object.assign({}, q, r)); }, rej: rej }); }); }); }
+    function waitFor(p) { return p.then(function (q) { return new Promise(function (res, rej) { var prev = waiters.get(q.id); if (prev) prev.res(Object.assign({}, q, { superseded: true })); // a newer take of the same verse replaced this one: its save no longer waits
+        waiters.set(q.id, { res: function (r) { res(Object.assign({}, q, r)); }, rej: rej }); }); }); }
     function pub(t) { return { id: t.id, file: t.file, state: t.state, tries: t.tries, error: t.error || null, at: t.at, drive_id: t.drive_id || null, sha256: t.sha256, why: t.why || null }; }
     function queue() { return Array.from(items.values()).filter(function (t) { return !isSide(t); }).map(pub); }
     function stitchQueue() { return Array.from(items.values()).filter(isStitch).map(pub); }

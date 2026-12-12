@@ -31,15 +31,14 @@ var VBVStages = (function () {
   function merge(a, b) {
     a = valid(a) ? a : empty(); b = valid(b) ? b : empty();
     var out = empty(); out.saved = t(a.saved) >= t(b.saved) ? a.saved : b.saved;
-    [a, b].forEach(function (d) { Object.keys(d.verses).forEach(function (ck) { var src = d.verses[ck] || {};
-      Object.keys(src).forEach(function (vk) { var o = out.verses[ck] || (out.verses[ck] = {}); o[vk] = mergeRec(o[vk], src[vk]); }); }); });
-    [a, b].forEach(function (d) { Object.keys(d.units || {}).forEach(function (u) { var x = out.units[u], y = d.units[u]; out.units[u] = !x || t(y && y.at) > t(x.at) ? y : x; }); });
-    // m4.2 Clear this chapter: cleared = { 'GEN-7': ISO, 'Genesis 7': ISO } (tombstones, newest wins). Any verse / unit record not newer
-    // than its chapter's clear is dropped, so another device's copy never brings cleared marks back; a take made after the clear stays.
+    // m4.2 Clear this chapter: cleared = { 'GEN-7': ISO, 'Genesis 7': ISO } (tombstones, newest wins). A verse / unit record not newer than its
+    // chapter's clear is dropped from each side BEFORE the two are compared, so another device's copy never brings cleared marks back (not even an
+    // old higher-stage record beating a newer take); a take made after the clear stays.
     [a, b].forEach(function (d) { Object.keys(d.cleared || {}).forEach(function (k) { var c = out.cleared || (out.cleared = {}); if (!c[k] || t(d.cleared[k]) > t(c[k])) c[k] = d.cleared[k]; }); });
-    Object.keys(out.cleared || {}).forEach(function (k) { var ct = t(out.cleared[k]), vs = out.verses[k];
-      if (vs) { Object.keys(vs).forEach(function (vk) { if (t(vs[vk] && vs[vk].at) <= ct) delete vs[vk]; }); if (!Object.keys(vs).length) delete out.verses[k]; }
-      if (out.units[k] && t(out.units[k].at) <= ct) delete out.units[k]; });
+    function cleared(k, rec) { return !!(out.cleared && out.cleared[k]) && t(rec && rec.at) <= t(out.cleared[k]); }
+    [a, b].forEach(function (d) { Object.keys(d.verses).forEach(function (ck) { var src = d.verses[ck] || {};
+      Object.keys(src).forEach(function (vk) { if (cleared(ck, src[vk])) return; var o = out.verses[ck] || (out.verses[ck] = {}); o[vk] = mergeRec(o[vk], src[vk]); }); }); });
+    [a, b].forEach(function (d) { Object.keys(d.units || {}).forEach(function (u) { var x = out.units[u], y = d.units[u]; if (cleared(u, y)) return; out.units[u] = !x || t(y && y.at) > t(x.at) ? y : x; }); });
     return out;
   }
   function same(a, b) { return JSON.stringify(canon(a)) === JSON.stringify(canon(b)); }

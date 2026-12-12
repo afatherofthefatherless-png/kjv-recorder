@@ -91,8 +91,8 @@ var VBV = window.VBV = window.VBV || {};
     if (books) Array.prototype.forEach.call(books.querySelectorAll('.vbvg-book'), function (x) { var b = DM.BOOKS[bookIdx(x.dataset.book)], r = bookRec(b), t = bookTotal(b);
       x.querySelector('.vbvg-bc').textContent = fmt(r) + ' / ' + fmt(t) + ' verses'; x.classList.toggle('is-started', r > 0); x.classList.toggle('is-done', r === t);
       x.setAttribute('aria-label', b.name + ': ' + fmt(r) + ' of ' + fmt(t) + ' verses recorded. Show its chapters'); });
-    recRows.forEach(function (w) { var cb = w.querySelector('.vbvg-clearbtn'); if (!cb) return; var bk = DM.BOOKS[bookIdx(cb.dataset.book)], c = +cb.dataset.ch, g0 = DM.verseIndex(bk.code + '.' + c + '.1'), any = false;
-      for (var g = g0; g < g0 + bk.counts[c - 1]; g++) if (recArr[g]) { any = true; break; } if (cb.hidden === any) cb.hidden = !any; }); // m4.2
+    recRows.forEach(function (w) { var cbs = w.querySelectorAll('.vbvg-clearbtn, .vbvg-rerecbtn'); if (!cbs.length) return; var bk = DM.BOOKS[bookIdx(cbs[0].dataset.book)], c = +cbs[0].dataset.ch, g0 = DM.verseIndex(bk.code + '.' + c + '.1'), any = false;
+      for (var g = g0; g < g0 + bk.counts[c - 1]; g++) if (recArr[g]) { any = true; break; } Array.prototype.forEach.call(cbs, function (cb) { if (cb.hidden === any) cb.hidden = !any; }); }); // m4.2
     if (curBook && bar) { var b = DM.BOOKS[bookIdx(curBook)], s = bar.querySelector('.vbvg-sub'); if (s) s.textContent = fmt(bookRec(b)) + ' of ' + fmt(bookTotal(b)) + ' verses recorded  \u00b7  ' + b.chapters + (b.chapters === 1 ? ' chapter' : ' chapters'); }
     recArr = null;
   }
@@ -104,6 +104,9 @@ var VBV = window.VBV = window.VBV || {};
       var w = el('div', 'vbvg-rec'), x = el('button', 'kjb-primary vbvg-recbtn', 'Record ' + chName(b, ch)); x.type = 'button'; x.dataset.book = b.code; x.dataset.ch = ch;
       x.addEventListener('click', function (e) { e.stopPropagation(); recordChapter(b.code, ch); });
       w.appendChild(x);
+      var rb = el('button', 'vbvg-rerecbtn', 'Re-record this chapter'); rb.type = 'button'; rb.dataset.book = b.code; rb.dataset.ch = ch; rb.setAttribute('aria-label', 'Re-record ' + chName(b, ch) + ': clear its ticks and flags, then start again at verse 1');
+      rb.addEventListener('click', function (e) { e.stopPropagation(); if (VBV.rerecordChapter) VBV.rerecordChapter(b.code, ch, chName(b, ch)); });
+      w.appendChild(rb);
       var cb = el('button', 'vbvg-clearbtn', 'Clear this chapter'); cb.type = 'button'; cb.dataset.book = b.code; cb.dataset.ch = ch; cb.setAttribute('aria-label', 'Clear ' + chName(b, ch) + ': mark its verses as not recorded');
       cb.addEventListener('click', function (e) { e.stopPropagation(); if (VBV.clearChapter) VBV.clearChapter(b.code, ch, chName(b, ch)); });
       w.appendChild(cb); row.after(w); recRows.push(w);
