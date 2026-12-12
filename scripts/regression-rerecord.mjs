@@ -333,6 +333,25 @@ await scenario('S4 "Re-record this chapter" resets the chapter and opens at vers
   await shot(page, 'tracker-rerecord-button-1024x1366.png');
   await page.setViewportSize({ width: 390, height: 844 }); await sleep(250);
   await shot(page, 'tracker-rerecord-button-390x844-phone.png');
+  // Phone widths: every chapter button label sits inside its border with clear space on both sides.
+  for (const W of [390, 360]) {
+    await page.setViewportSize({ width: W, height: 844 }); await sleep(1200);
+    const fit = await page.evaluate(() => {
+      const out = [];
+      document.querySelectorAll('#vbvMap .vbvg-rec button').forEach((b) => {
+        if (b.hidden || !b.offsetParent) return;
+        const rg = document.createRange(); rg.selectNodeContents(b);
+        const t = rg.getBoundingClientRect(), r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+        const bl = parseFloat(cs.borderLeftWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0;
+        out.push({ text: b.textContent, scrollW: b.scrollWidth, clientW: b.clientWidth, gapL: Math.round(t.left - (r.left + bl)), gapR: Math.round((r.right - br) - t.right), h: Math.round(r.height), right: Math.round(r.right) });
+      });
+      return { out, docScroll: document.documentElement.scrollWidth, vw: innerWidth };
+    });
+    const bad = fit.out.filter((b) => !(b.scrollW <= b.clientW && b.gapL >= 8 && b.gapR >= 8 && b.h >= 44 && b.right <= fit.vw));
+    ck(W + 'px phone: all ' + fit.out.length + ' chapter button labels fit inside their borders with >= 8px space each side, tap height >= 44, nothing past the screen edge',
+      fit.out.length >= 6 && bad.length === 0 && fit.docScroll <= fit.vw, { bad, all: fit.out, docScroll: fit.docScroll });
+    if (W === 360) await shot(page, 'tracker-rerecord-button-360x844-phone.png');
+  }
   await page.setViewportSize({ width: 1600, height: 1000 }); await sleep(250);
   await shot(page, 'tracker-rerecord-button-1600x1000-desktop.png', false);
   await page.setViewportSize({ width: 1024, height: 1366 }); await sleep(250);
