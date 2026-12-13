@@ -88,11 +88,4 @@ self.onmessage = (e) => {
     pump();
     return;
   }
-  if (msg.type === "cancel-verse") {
-    const vid = msg.verseId;
-    for (let i = queue.length - 1; i >= 0; i--) {
-      if (queue[i].verseId === vid) queue.splice(i, 1);
-    }
-    return;
-  }
 };

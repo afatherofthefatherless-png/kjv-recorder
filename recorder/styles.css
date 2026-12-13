@@ -3,10 +3,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #000; scroll-padding-top: calc(var(--kjb-top, 96px) + 8px); }
 body { margin: 0; background: #000; color: #fff; font-family: 'OpenDyslexic', system-ui, sans-serif; font-size: 18px; line-height: 1.6; overflow-x: hidden; }
 [data-kjb-app][hidden] { display: none !important; }
-.kjb-drawer[hidden], .kjb-scrim[hidden], #kjbMig[hidden], #trkViewBar[hidden], #app-tracker nav.tabs[hidden], #ttHandoff[hidden], #rrMark[hidden], #ptChangeBox[hidden],
-#kjbMigPreview[hidden], #shell-guard[hidden], #shell-other[hidden], #ttHandoff button[hidden] { display: none !important; }
-#app-tracker { overflow-x: visible; } /* the tracker's body rule (overflow-x hidden) would make the app root a scroll box and stop sticky panels */
-#app-reader { font-family: 'OpenDyslexic', system-ui, sans-serif; }
+.kjb-drawer[hidden], .kjb-scrim[hidden] { display: none !important; }
 .kjb-loading { max-width: 1100px; margin: 24px auto; padding: 0 14px; color: #bbb; }
 
 /* top bar: three tabs */
@@ -17,7 +14,6 @@ body { margin: 0; background: #000; color: #fff; font-family: 'OpenDyslexic', sy
 .kjb-tabs button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .kjb-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 600px) { .kjb-tabs button { font-size: 17px; padding: 4px; } #shell-top { padding-left: 10px; padding-right: 10px; } .kjb-tabs { gap: 6px; } }
-#shell-guard, #shell-other { max-width: 1100px; margin: 8px auto 0; border: 2px solid #facc15; border-radius: 10px; padding: 8px 12px; font-size: 17px; font-weight: 700; }
 
 /* title row with the one Settings & info button */
 .kjb-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 12px; }
@@ -39,18 +35,8 @@ body { margin: 0; background: #000; color: #fff; font-family: 'OpenDyslexic', sy
 .kjb-wrap { max-width: 1100px; margin: 0 auto; padding: 0 14px 140px; }
 
 /* ---------- Tracker ---------- */
-#app-tracker main.wrap.kjb-trk { max-width: 1100px; padding-top: 0; }
-#app-tracker[data-view="map"] main.wrap.kjb-trk, #app-tracker[data-view="plan"] main.wrap.kjb-trk { max-width: 780px; } /* same width as before, so the map draws the same */
 .kjb-tgrid { display: grid; gap: 16px; }
 .kjb-tmain { min-width: 0; }
-@media (min-width: 900px) {
-  #app-tracker:not([data-view="map"]):not([data-view="plan"]) .kjb-tgrid { grid-template-columns: 300px 1fr; align-items: start; }
-  #app-tracker:not([data-view="map"]):not([data-view="plan"]) .kjb-progress { position: sticky; top: calc(var(--kjb-top, 96px) + 12px); }
-}
-#app-tracker .kjb-progress .pace { border: 0; border-top: 2px solid #555; border-radius: 0; padding: 12px 0 0; margin: 12px 0 0; }
-#app-tracker .kjb-pacebox { border: 0; padding: 0; margin: 0; }
-#app-tracker #list .card.cur .btnlink { background: #fff; color: #000; border-color: #fff; min-height: 56px; font-size: 1em; font-weight: 700; padding: 8px 22px; }
-#app-tracker .kjb-viewbar { margin: 0 0 12px; }
 .kjb-mig { border: 2px solid #fff; border-radius: 14px; padding: 16px; margin: 0 0 16px; background: #111; }
 .kjb-mig h2 { margin-top: 0; font-size: 22px; }
 .kjb-mig h2:focus { outline: none; }

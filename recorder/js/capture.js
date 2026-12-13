@@ -94,12 +94,6 @@
     };
   };
 
-  Capture.prototype.cancel = function () {
-    this.recording = false;
-    this.chunks = [];
-    this._teardown();
-  };
-
   Capture.prototype._teardown = function () {
     if (window.KJB && KJB.wake) KJB.wake.release("record");
     try { if (this.node) this.node.disconnect(); } catch (e) {}
