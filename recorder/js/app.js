@@ -9,7 +9,9 @@
   var CHECK_CAP_MS = 10000;
 
   var ramTake = null; // only one take's WAV in RAM
+  var heldTakes = []; // takes whose background word check is still running: their WAV is kept until that check has been stored
   var recording = false;
+  var micBusy = false; // true while the microphone is starting, or while Stop is still capturing the take
   var capture = null;
   var unitCur = null;
   var verseId = null;
@@ -123,6 +125,33 @@
     }
     return checked;
   }
+  // Real Record / Stop: the screen already moved on at Stop, so a finished background check only reports its result.
+  // It never moves the screen, and never writes over "Recording…" or a microphone error.
+  function reportOutcome(checked) {
+    updateCheckBadge();
+    var cur = $("recStatus").textContent;
+    if (recording || micBusy || cur === "Recording…" || /^Recording failed/.test(cur) || /^Could not use the microphone/.test(cur)) return;
+    if (checked.status === "ok" && /^Chapter finished/.test(cur)) return;
+    if (checked.status === "flagged") setStatus("Saved · flagged — see Checks", "warn");
+    else if (checked.status === "not-checked") setStatus("Saved · Not checked", "warn");
+    else setStatus("Saved", "ok");
+  }
+  function holdTake(take) { heldTakes.push(take); }
+  function releaseTake(take) {
+    var i = heldTakes.indexOf(take);
+    if (i >= 0) heldTakes.splice(i, 1);
+    if (take !== ramTake && heldTakes.indexOf(take) < 0) take.wav = null;
+  }
+  function driveFailed(e) {
+    if (recording || micBusy) return; // a later verse is being recorded: its status stays as it is
+    var k = e && e.kind;
+    if (k === "signin" || k === "auth" || k === "folder") {
+      setStatus("Not signed in to Google Drive. Sign in, then it will upload.", "err");
+    } else {
+      setStatus((e && e.message) || "Not saved. Try again.", "err");
+    }
+  }
+
   function showOutcome(checked) {
     clearRam();
     if (checked.status === "flagged") {
@@ -137,12 +166,12 @@
   }
 
   function setRam(take) {
-    if (ramTake && ramTake.wav && ramTake !== take) ramTake.wav = null;
+    if (ramTake && ramTake.wav && ramTake !== take && heldTakes.indexOf(ramTake) < 0) ramTake.wav = null;
     ramTake = take;
     window.__kjvRamTakes = ramTake && ramTake.wav ? 1 : 0;
   }
   function clearRam() {
-    if (ramTake) ramTake.wav = null;
+    if (ramTake && heldTakes.indexOf(ramTake) < 0) ramTake.wav = null;
     ramTake = null;
     window.__kjvRamTakes = 0;
   }
@@ -293,11 +322,11 @@
   }
   function updateNav() {
     var prev = $("prevVerse"), next = $("nextVerse");
-    if (prev) prev.disabled = !!recording || !neighborId(-1);
-    if (next) next.disabled = !!recording || !neighborId(1);
+    if (prev) prev.disabled = !!recording || micBusy || !neighborId(-1);
+    if (next) next.disabled = !!recording || micBusy || !neighborId(1);
   }
   function goTrack(delta) {
-    if (recording) return;
+    if (recording || micBusy) return;
     var id = neighborId(delta);
     if (!id) return;
     setStatus("", "");
@@ -332,19 +361,23 @@
       VBVStages.setVerse(h.id, { st: 1, at: h.take_at || new Date().toISOString(), drive_id: h.drive_id || null, sha256: h.sha256 || null, force: true });
     } catch (e) { console.warn(e); }
     if (VBV.setSaveState) VBV.setSaveState([{ index: h.id, state: "saved" }]);
-    if (verseId === h.id) setStatus("Saved", "ok");
+    // A Drive confirmation landing later must not write "Saved" over "Recording…" or the "Chapter finished" note.
+    if (verseId === h.id && !recording && !micBusy && !/^Chapter finished/.test($("recStatus").textContent)) setStatus("Saved", "ok");
   }
 
-  function goNext() {
+  // justSaved: the verse just recorded at Stop. Its Drive tick may not be written yet, so count it as saved
+  // (otherwise, when it is the only verse left, goNext would pick it again and never say "Chapter finished").
+  function goNext(justSaved) {
     if (!unitCur) return;
+    var saved = function (id) { return id === justSaved || !!(VBV.stageOf && VBV.stageOf(id)); };
     var i = unitCur.ids.indexOf(verseId);
     var next = null;
     for (var k = i + 1; k < unitCur.ids.length; k++) {
-      if (!(VBV.stageOf && VBV.stageOf(unitCur.ids[k]))) { next = unitCur.ids[k]; break; }
+      if (!saved(unitCur.ids[k])) { next = unitCur.ids[k]; break; }
     }
     if (!next) {
       for (k = 0; k < unitCur.ids.length; k++) {
-        if (!(VBV.stageOf && VBV.stageOf(unitCur.ids[k]))) { next = unitCur.ids[k]; break; }
+        if (!saved(unitCur.ids[k])) { next = unitCur.ids[k]; break; }
       }
     }
     if (!next) {
@@ -379,7 +412,9 @@
   }
 
   async function onRecordStop() {
+    if (micBusy) return; // the microphone is still starting or the last take is still being captured
     if (recording) {
+      micBusy = true;
       recGen++;
       var g = recGen;
       recording = false;
@@ -390,10 +425,12 @@
       catch (e) {
         setStatus((e && e.message) || "Recording failed.", "err");
         capture = null;
+        micBusy = false;
+        updateNav();
         return;
       }
       capture = null;
-      if (g !== recGen) return;
+      if (g !== recGen) { micBusy = false; updateNav(); return; }
       var take = {
         verseId: verseId,
         wav: result.wav,
@@ -404,25 +441,35 @@
         retake: true
       };
       setRam(take);
-      await beginTake(take);
+      holdTake(take); // keep this take's WAV until its background check is stored (the next verse may start meanwhile)
+      try { await beginTake(take); }
+      catch (e) {
+        releaseTake(take);
+        setStatus((e && e.message) || "Recording failed.", "err");
+        micBusy = false;
+        updateNav();
+        return;
+      }
       var checkP = runCheck({ verseId: take.verseId, takeToken: take.token, wav: take.wav, text: verseText(take.verseId) });
       if (VBV.setSaveState) VBV.setSaveState([{ index: take.verseId, state: "saving" }]);
-      saveTake(take).catch(function (e) {
-        var k = e && e.kind;
-        if (k === "signin" || k === "auth" || k === "folder") {
-          setStatus("Not signed in to Google Drive. Sign in, then it will upload.", "err");
-        } else {
-          setStatus((e && e.message) || "Not saved. Try again.", "err");
-        }
+      saveTake(take).catch(driveFailed);
+      // Straight on to the next verse (same choice goNext always made): no waiting for the word check or the Drive upload.
+      goNext(take.verseId);
+      micBusy = false;
+      updateToggle(false);
+      // The word check finishes in the background and attaches its result to THIS take's verse only (latestTake token).
+      checkP.then(function (checked) { return applyCheck(take, checked); }).then(function (applied) {
+        releaseTake(take);
+        if (applied) reportOutcome(applied);
+      }, function (e) {
+        releaseTake(take);
+        console.warn(e);
       });
-      var checked = await checkP;
-      if (g !== recGen) return;
-      checked = await applyCheck(take, checked);
-      if (checked) showOutcome(checked);
       return;
     }
 
     if (!verseId) return;
+    micBusy = true;
     recGen++;
     try {
       capture = new KJVCapture();
@@ -437,20 +484,16 @@
       } else if (e && e.message) msg = "Recording failed: " + e.message;
       setStatus(msg, "err");
       capture = null;
+      micBusy = false;
+      updateNav();
       return;
     }
     recording = true;
+    micBusy = false;
     updateToggle(true);
     setStatus("Recording…", "rec");
     startRetake(verseId);
     warmupCheck();
-  }
-
-  function onRerecord() {
-    if (recording) return;
-    if (!verseId) return;
-    setStatus("", "");
-    onRecordStop();
   }
 
   /* ---------- Checks page ---------- */
@@ -556,14 +599,6 @@
     if (!confirm("Clear " + name + " on this page? This does not delete any file in Drive.")) return;
     resetChapter(code, ch, name);
   };
-  // Wipes the chapter's old ticks and fail flags (and leaves the "cleared" tombstone so no sync brings them back), then opens it at verse 1.
-  VBV.rerecordChapter = function (code, ch, label) {
-    var name = label || (refBookName(code) + " " + ch);
-    if (!confirm("Re-record " + name + "? This clears its ticks and flags on this page and starts again at verse 1. It does not delete any file in Drive.")) return;
-    var unit = resetChapter(code, ch, name);
-    VBV.openVerseRecorder(unit, unit.ids[0]);
-  };
-
   /* ---------- settings ---------- */
   function bindSettings() {
     var open = $("settingsBtn"), close = $("settingsClose"), scrim = $("scrim-settings"), drawer = $("drawer-settings");
@@ -598,14 +633,62 @@
     }
   }
 
+  /* ---------- keyboard: Space = Record / Stop, Left / Right arrows = Previous / Next verse ---------- */
+  function recorderShown() {
+    var v = $("view-recorder");
+    return !!(v && !v.hidden && verseId);
+  }
+  function inTextField(el) {
+    if (!el || el === document.body) return false;
+    var tag = (el.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return true;
+    return !!(el.isContentEditable || (el.closest && el.closest("[contenteditable]:not([contenteditable='false'])")));
+  }
+  function dialogOpen() {
+    var d = $("drawer-settings");
+    if (d && !d.hidden) return true;
+    return !!document.querySelector("dialog[open], [role='dialog']:not([hidden]), [aria-modal='true']:not([hidden])");
+  }
+  function bindKeys() {
+    document.addEventListener("keydown", function (e) {
+      var space = e.code === "Space" || e.key === " " || e.key === "Spacebar";
+      var arrow = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      if (!space && !arrow) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts (e.g. Alt+Left = Back) keep working
+      if (!recorderShown()) return;
+      if (inTextField(e.target) || inTextField(document.activeElement)) return;
+      if (dialogOpen()) return;
+      // Handled here: no page scroll, and a focused button never also gets its own Space "click".
+      e.preventDefault();
+      if (e.repeat) return; // holding the key down never toggles again and again
+      if (space) {
+        var b = $("recBtn");
+        if (!b || b.disabled || micBusy) return;
+        onRecordStop().catch(function (err) { setStatus((err && err.message) || String(err), "err"); });
+        return;
+      }
+      if (recording || micBusy) return; // never step away in the middle of a take
+      goTrack(arrow);
+    }, true);
+    // Buttons fire on Space key-up in some browsers; swallow that too while the recorder is showing.
+    document.addEventListener("keyup", function (e) {
+      var space = e.code === "Space" || e.key === " " || e.key === "Spacebar";
+      if (!space || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!recorderShown()) return;
+      if (inTextField(e.target) || inTextField(document.activeElement)) return;
+      if (dialogOpen()) return;
+      e.preventDefault();
+    }, true);
+  }
+
   function bind() {
     $("recBtn").addEventListener("click", function () { onRecordStop().catch(function (e) { setStatus((e && e.message) || String(e), "err"); }); });
-    $("reRecBtn").addEventListener("click", onRerecord);
     $("prevVerse") && $("prevVerse").addEventListener("click", function () { goTrack(-1); });
     $("nextVerse") && $("nextVerse").addEventListener("click", function () { goTrack(1); });
-    $("tab-tracker").addEventListener("click", function () { if (recording) return; showView("tracker"); });
-    $("tab-checks").addEventListener("click", function () { if (recording) return; showView("checks"); });
-    $("backTracker") && $("backTracker").addEventListener("click", function () { if (recording) return; showView("tracker"); });
+    $("tab-tracker").addEventListener("click", function () { if (recording || micBusy) return; showView("tracker"); });
+    $("tab-checks").addEventListener("click", function () { if (recording || micBusy) return; showView("checks"); });
+    $("backTracker") && $("backTracker").addEventListener("click", function () { if (recording || micBusy) return; showView("tracker"); });
+    bindKeys();
     $("checkList").addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest(".chk-btn");
       if (!b) return;

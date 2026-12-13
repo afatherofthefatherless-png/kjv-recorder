@@ -315,25 +315,24 @@ await scenario('S3 Re-record tapped on the Checks screen clears that alert at on
   await ctx.close();
 });
 
-await scenario('S4 "Re-record this chapter" resets the chapter and opens at verse 1', async () => {
+await scenario('S4 "Clear this chapter" resets the chapter; removed re-record buttons are gone; step back + Record gives a fresh check', async () => {
   const ctx = await newCtx(); const page = await openPage(ctx, 's4');
   const shas = await seedRuth(page); await settled(page, shas); await stable(page);
   const A = await snap(page);
-  // a check for one of Ruth 1's takes is still running when the chapter is re-recorded
+  ck('the verse-screen "Re-record" button (#reRecBtn) is gone from the page', await page.evaluate(() => !document.getElementById('reRecBtn') && ![...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Re-record' && b.closest('#view-recorder'))));
+  // a check for one of Ruth 1's takes is still running when the chapter is cleared
   const wX = await page.evaluate(() => { window.__wx = __t.wav(555); return __t.sha(window.__wx); });
   await page.evaluate(() => { window.__px = KJVRec.injectTake({ verseId: 'RUT.1.5', wav: window.__wx, durationS: 1, check: __t.defer('cx') }); });
   await settled(page, { 'RUT.1.5': wX });
   await page.evaluate(() => { VBV.showView('tracker'); VBV.showBook('RUT', 1); });
-  await page.waitForSelector('#vbvMap .vbvg-rerecbtn[data-ch="1"]', { state: 'visible' });
-  const ui = await page.evaluate(() => { const b = document.querySelector('#vbvMap .vbvg-rerecbtn[data-ch="1"]'), r = b.getBoundingClientRect(); return { text: b.textContent, label: b.getAttribute('aria-label'), h: r.height, w: r.width, clear: !!document.querySelector('#vbvMap .vbvg-clearbtn[data-ch="1"]'), rec: !!document.querySelector('#vbvMap .vbvg-recbtn[data-ch="1"]'),
-    hiddenCh3: (document.querySelector('#vbvMap .vbvg-rerecbtn[data-ch="3"]') || { hidden: true }).hidden }; });
-  ck('button reads "Re-record this chapter", is finger-sized (>= 44px tall), has an aria-label', ui.text === 'Re-record this chapter' && ui.h >= 44 && /Ruth 1/.test(ui.label || ''), ui);
-  ck('Record and Clear buttons are still there; an empty chapter (Ruth 3) has no re-record button showing', ui.clear && ui.rec && ui.hiddenCh3, ui);
-  await sleep(1500); // let the map's fade-in finish before the screenshot
-  await shot(page, 'tracker-rerecord-button-1024x1366.png');
-  await page.setViewportSize({ width: 390, height: 844 }); await sleep(250);
-  await shot(page, 'tracker-rerecord-button-390x844-phone.png');
-  // Phone widths: every chapter button label sits inside its border with clear space on both sides.
+  await page.waitForSelector('#vbvMap .vbvg-clearbtn[data-ch="1"]', { state: 'visible' });
+  const ui = await page.evaluate(() => ({ rerec: document.querySelectorAll('.vbvg-rerecbtn').length, rerecText: [...document.querySelectorAll('button')].filter((b) => /Re-record this chapter/.test(b.textContent)).length,
+    clear: !!document.querySelector('#vbvMap .vbvg-clearbtn[data-ch="1"]'), rec: !!document.querySelector('#vbvMap .vbvg-recbtn[data-ch="1"]'),
+    clearH: document.querySelector('#vbvMap .vbvg-clearbtn[data-ch="1"]').getBoundingClientRect().height, rerecordChapterFn: typeof VBV.rerecordChapter }));
+  ck('"Re-record this chapter" (.vbvg-rerecbtn) is gone from the chapter list, and VBV.rerecordChapter no longer exists', ui.rerec === 0 && ui.rerecText === 0 && ui.rerecordChapterFn === 'undefined', ui);
+  ck('Record and Clear buttons are still there; Clear is finger-sized (>= 44px tall)', ui.clear && ui.rec && ui.clearH >= 44, ui);
+  await sleep(1500);
+  await shot(page, 'tracker-clear-button-1024x1366.png');
   for (const W of [390, 360]) {
     await page.setViewportSize({ width: W, height: 844 }); await sleep(1200);
     const fit = await page.evaluate(() => {
@@ -349,47 +348,65 @@ await scenario('S4 "Re-record this chapter" resets the chapter and opens at vers
     });
     const bad = fit.out.filter((b) => !(b.scrollW <= b.clientW && b.gapL >= 8 && b.gapR >= 8 && b.h >= 44 && b.right <= fit.vw));
     ck(W + 'px phone: all ' + fit.out.length + ' chapter button labels fit inside their borders with >= 8px space each side, tap height >= 44, nothing past the screen edge',
-      fit.out.length >= 6 && bad.length === 0 && fit.docScroll <= fit.vw, { bad, all: fit.out, docScroll: fit.docScroll });
-    if (W === 360) await shot(page, 'tracker-rerecord-button-360x844-phone.png');
+      fit.out.length >= 4 && bad.length === 0 && fit.docScroll <= fit.vw, { bad, all: fit.out, docScroll: fit.docScroll });
+    if (W === 360) await shot(page, 'tracker-clear-button-360x844-phone.png');
   }
-  await page.setViewportSize({ width: 1600, height: 1000 }); await sleep(250);
-  await shot(page, 'tracker-rerecord-button-1600x1000-desktop.png', false);
   await page.setViewportSize({ width: 1024, height: 1366 }); await sleep(250);
-  // cancel first: nothing changes
   dialogMode(page, false); dialogs.length = 0;
-  await page.click('#vbvMap .vbvg-rerecbtn[data-ch="1"]'); await sleep(300);
+  const B0 = await snap(page); // state just before Clear is tapped (includes the 1.5 take seeded above)
+  await page.click('#vbvMap .vbvg-clearbtn[data-ch="1"]'); await sleep(300);
   const C = await snap(page);
-  ck('Cancel on the confirmation changes nothing', same(C.ticks, (await snap(page)).ticks) && same(C.alerts, A.alerts) && Object.keys(C.cleared).length === 0 && dialogs.length === 1, { cleared: C.cleared, dialogs });
-  ck('confirmation says no Drive file is deleted', /does not delete any file in Drive/i.test(dialogs[0] || ''), dialogs[0]);
+  ck('Cancel on the Clear confirmation changes nothing', same(C.ticks, B0.ticks) && same(B0.alerts, A.alerts) && same(C.alerts, A.alerts) && Object.keys(C.cleared).length === 0 && dialogs.length === 1, { cleared: C.cleared, dialogs });
+  ck('Clear confirmation says no Drive file is deleted', /does not delete any file in Drive/i.test(dialogs[0] || ''), dialogs[0]);
   dialogMode(page, true);
-  await page.click('#vbvMap .vbvg-rerecbtn[data-ch="1"]');
-  await page.waitForFunction(() => !document.getElementById('view-recorder').hidden);
-  await sleep(300);
+  await page.click('#vbvMap .vbvg-clearbtn[data-ch="1"]'); await sleep(500);
   // the slow check of the old take now finishes: must not bring a flag back
   await page.evaluate(() => __t.resolve('cx', { status: 'flagged', note: 'old take flag', issues: ['old take flag'], flags: [], silence: false }));
   await page.evaluate(() => window.__px); await sleep(200);
   const B = await snap(page);
-  ck('every old tick in Ruth 1 is gone', Object.keys(B.ticks).filter((k) => k.startsWith('RUT.1.')).length === 0, B.ticks);
-  ck('every old fail flag in Ruth 1 is gone (1.3, 1.4) - including one whose check finished after the reset', Object.keys(B.alerts).filter((k) => k.startsWith('RUT.1.')).length === 0, B.alerts);
+  ck('Clear: every old tick in Ruth 1 is gone', Object.keys(B.ticks).filter((k) => k.startsWith('RUT.1.')).length === 0, B.ticks);
+  ck('Clear: every old fail flag in Ruth 1 is gone (1.3, 1.4) - including one whose check finished after the reset', Object.keys(B.alerts).filter((k) => k.startsWith('RUT.1.')).length === 0, B.alerts);
   ck('Ruth 2 ticks are untouched', same(pick(B.ticks, (k) => k.startsWith('RUT.2.')), pick(A.ticks, (k) => k.startsWith('RUT.2.'))), B.ticks);
   ck('Ruth 2 fail flag is untouched', same(pick(B.alerts, () => true), pick(A.alerts, (k) => k.startsWith('RUT.2.'))), B.alerts);
   ck('"cleared" tombstones written for the chapter and its unit', !!B.cleared['RUT-1'] && !!B.cleared['Ruth 1'] && !B.cleared['RUT-2'], B.cleared);
-  ck('recorder opens fresh at verse 1 of 22', B.recorderShown && B.cur === 'RUT.1.1' && /^1 of 22$/.test(B.pos), { cur: B.cur, pos: B.pos });
-  ck('badge shows only the remaining alert', /Checks \(1\)/.test(B.tab), B.tab);
   ck('the Drive register forgot the chapter (no remembered file id for 1.1)', await page.evaluate(() => VBV.storage.fileIdOf('RUT.1.1') === null && VBV.storage.fileIdOf('RUT.1.5') === null));
-  await shot(page, 'recorder-fresh-verse1-after-chapter-rerecord-1024x1366.png');
-  await page.setViewportSize({ width: 390, height: 844 }); await sleep(250);
-  await shot(page, 'recorder-fresh-verse1-after-chapter-rerecord-390x844-phone.png');
-  await page.setViewportSize({ width: 1024, height: 1366 });
-  // recording proceeds in order from verse 1
-  const nxt = await page.evaluate(async () => {
-    const out = [];
-    for (const id of ['RUT.1.1', 'RUT.1.2']) { const r = await KJVRec.injectTake({ verseId: id, wav: __t.wav(300), durationS: 1, skipCheck: true }); out.push(r.next); }
-    return out;
-  });
-  ck('after re-record the flow moves 1.1 -> 1.2 -> 1.3 in order', same(nxt, ['RUT.1.2', 'RUT.1.3']), nxt);
+  // record Ruth 1 again from verse 1 with the real Record button
+  await page.evaluate(() => VBV.openVerseRecorder(VBV.idsFor('RUT', 1), 'RUT.1.1'));
+  let S = await snap(page);
+  ck('recorder opens fresh at verse 1 of 22', S.recorderShown && S.cur === 'RUT.1.1' && /^1 of 22$/.test(S.pos), { cur: S.cur, pos: S.pos });
+  for (const id of ['RUT.1.1', 'RUT.1.2', 'RUT.1.3']) {
+    await page.click('#recBtn'); await page.waitForFunction(() => document.getElementById('recBtn').textContent === 'Stop');
+    await sleep(1600); await page.click('#recBtn');
+    await poll(() => page.evaluate((x) => KJVRec.currentVerse() !== x && document.getElementById('recBtn').textContent === 'Record', id), 30000, 100);
+  }
+  await poll(() => page.evaluate(() => ['RUT.1.1', 'RUT.1.2', 'RUT.1.3'].every((id) => (VBVStages.get(id) || {}).sha256)), 30000, 100);
+  await poll(() => page.evaluate(() => /^Saved/.test(document.getElementById('recStatus').textContent)), 30000, 100);
+  const first = await page.evaluate(() => Object.fromEntries(['RUT.1.1', 'RUT.1.2', 'RUT.1.3'].map((id) => [id, (VBVStages.get(id) || {}).sha256])));
+  S = await snap(page);
+  ck('after Clear, recording Ruth 1.1-1.3 with Record saves all three and moves on to 1.4', !!first['RUT.1.1'] && !!first['RUT.1.2'] && !!first['RUT.1.3'] && S.cur === 'RUT.1.4', { first, cur: S.cur });
+  // flag 1.2 as if its check failed, then step back with ArrowLeft and record it again
+  await page.evaluate(async (sha) => {
+    const db = await new Promise((res) => { const r = indexedDB.open('kjvrec.alerts.v1', 1); r.onsuccess = () => res(r.result); });
+    await new Promise((res) => { const t = db.transaction('alerts', 'readwrite'); t.objectStore('alerts').put({ id: 'RUT.1.2', file: 'Ruth 1.2.wav', sha256: sha, note: 'old flag', issues: ['old flag'], flags: [], at: new Date().toISOString() }); t.oncomplete = res; });
+  }, first['RUT.1.2']);
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+  S = await snap(page);
+  ck('ArrowLeft twice steps back from 1.4 to 1.2', S.cur === 'RUT.1.2', S.cur);
+  ck('#reRecBtn still absent on the verse screen', await page.evaluate(() => !document.getElementById('reRecBtn')));
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => document.getElementById('recBtn').textContent === 'Stop');
+  const wiped = await poll(() => page.evaluate(async () => !(await KJVRec.alerts()).some((r) => r.id === 'RUT.1.2')), 3000, 20);
+  ck('step back + Space = Record on 1.2: starts recording and wipes its old fail flag straight away (fresh check)', wiped);
+  await sleep(1600); await page.keyboard.press('Space');
+  await poll(() => page.evaluate((x) => KJVRec.currentVerse() !== x, 'RUT.1.2'), 30000, 100);
+  const newSha = await poll(() => page.evaluate((old) => { const r = VBVStages.get('RUT.1.2'); return r && r.sha256 && r.sha256 !== old ? r.sha256 : false; }, first['RUT.1.2']), 30000, 100);
+  await poll(() => page.evaluate(() => /^Saved/.test(document.getElementById('recStatus').textContent)), 30000, 100);
+  S = await snap(page);
+  ck('the new take of 1.2 is saved with a new sha256', !!newSha, { old: first['RUT.1.2'], now: newSha });
+  ck('after the fresh check: any flag on 1.2 is bound to the NEW take, never the old one', !S.alerts['RUT.1.2'] || S.alerts['RUT.1.2'].sha === newSha, S.alerts['RUT.1.2']);
+  ck('1.1 and 1.3 ticks unchanged by the 1.2 retake', S.ticks['RUT.1.1'].sha === first['RUT.1.1'] && S.ticks['RUT.1.3'].sha === first['RUT.1.3'], S.ticks);
   await page.evaluate(() => { VBV.showView('tracker'); VBV.showBook('RUT', 1); }); await sleep(300);
-  await shot(page, 'tracker-after-chapter-rerecord-1024x1366.png');
+  await shot(page, 'tracker-after-clear-1024x1366.png');
   await ctx.close();
 });
 
@@ -413,7 +430,7 @@ await scenario('S5 reload + online sync: the tombstone keeps old ticks gone', as
   await sleep(300);
   await page.evaluate(() => { VBV.showView('tracker'); VBV.showBook('RUT', 1); });
   dialogMode(page, true);
-  await page.click('#vbvMap .vbvg-rerecbtn[data-ch="1"]');
+  await page.click('#vbvMap .vbvg-clearbtn[data-ch="1"]');
   const pushed = await poll(() => { const c = cloud(); return c && c.cleared && c.cleared['RUT-1'] && c.cleared['Ruth 1']; }, 10000, 100);
   ck('online sync PUSHES the tombstone (cleared RUT-1 + "Ruth 1")', !!pushed, (cloud() || {}).cleared);
   ck('old tick rows stay in the online copy by design (merge-only), the tombstone is what hides them', Object.keys(cloud().verses['RUT-1']).length === 5);
