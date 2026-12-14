@@ -202,6 +202,9 @@ html, body {
 }
 .chk-head { min-width: 0; }
 .chk-head strong { display: block; font-size: 16px; }
+.chk-verse { display: block; margin-top: 4px; font-family: "OpenDyslexic", system-ui, sans-serif; font-size: 20px; line-height: 1.5; color: #fff; white-space: normal; overflow-wrap: break-word; }
+.chk-verse.is-missing { color: #facc15; font-size: 16px; }
+@media (max-width: 480px) { .chk-row { grid-template-columns: 1fr; } .chk-acts { justify-content: flex-start; flex-wrap: wrap; } }
 /* The top flagged item: the one the arrow keys and Spacebar operate on. */
 .chk-row.is-top { border-color: #fff; outline: 4px solid #facc15; outline-offset: 2px; background: #1a1a00; }
 .chk-acts { display: flex; flex-direction: row; gap: 6px; flex: 0 0 auto; }

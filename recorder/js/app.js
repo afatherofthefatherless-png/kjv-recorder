@@ -534,6 +534,13 @@
       var ref = document.createElement("strong");
       ref.textContent = verseRef(row.id);
       head.appendChild(ref); // the fail note is kept in the alert data but no longer shown (Robin, 14 Dec 2026)
+      // The King James verse words, from the same source as the record page, unchanged, so Robin can read along while listening.
+      var words = document.createElement("span");
+      words.className = "chk-verse";
+      var vt = verseText(row.id);
+      if (vt) words.textContent = vt;
+      else { words.textContent = "The verse text could not load."; words.classList.add("is-missing"); }
+      head.appendChild(words);
       var acts = document.createElement("div");
       acts.className = "chk-acts";
       [["Listen", "listen"], ["Ignore", "ignore"], ["Re-record", "rerecord"]].forEach(function (pair) {

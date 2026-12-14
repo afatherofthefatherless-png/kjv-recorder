@@ -338,6 +338,86 @@ await scenario('C4 empty list, Tracker and recorder keys unchanged', async () =>
   await ctx.close();
 });
 
+await scenario('C6 King James verse words shown in each Checks item, byte for byte, long verse wraps', async () => {
+  const ctx = await newCtx(); const page = await openPage(ctx, 'c6');
+  await page.evaluate(async () => {
+    const A = window.KJVAudio, sr = 48000;
+    const wav = (f) => { const n = sr * 1.2 | 0, s = new Float32Array(n); for (let i = 0.2 * sr | 0; i < n - 0.2 * sr; i++) s[i] = 0.08 * Math.sin(2 * Math.PI * f * (i / sr)); return A.encodeWav(A.normalize(s, sr).samples, sr); };
+    const db = await new Promise((res) => { const r = indexedDB.open('kjvrec.alerts.v1', 1); r.onsuccess = () => res(r.result); });
+    const t0 = Date.now() - 60000; let k = 0;
+    for (const [id, note] of [['EST.8.9', 'Missing word: and'], ['RUT.1.4', 'Silence, or no words heard'], ['PSA.119.105', 'Added word: test']]) {
+      const w = wav(300 + 40 * k);
+      await new Promise((res) => { const t = db.transaction('alerts', 'readwrite'); t.objectStore('alerts').put({ id, file: id + '.wav', sha256: 'a'.repeat(64), note, issues: [note], flags: [], wav: w, at: new Date(t0 + k * 1000).toISOString() }); t.oncomplete = res; });
+      k++;
+    }
+  });
+  await page.setViewportSize({ width: 1024, height: 1366 });
+  await page.click('#tab-checks');
+  await poll(() => page.evaluate(() => document.querySelectorAll('#checkList .chk-row').length === 3), 5000);
+  await sleep(300);
+  const read = () => page.evaluate(() => [...document.querySelectorAll('#checkList .chk-row')].map((r) => {
+    const v = r.querySelector('.chk-verse');
+    return { id: r.dataset.id, label: (r.querySelector('.chk-head strong') || {}).textContent, verse: v ? v.textContent : null, missing: !!(v && v.classList.contains('is-missing')),
+      src: TTBible.verseById(r.dataset.id), font: v ? getComputedStyle(v).fontFamily : '', size: v ? parseFloat(getComputedStyle(v).fontSize) : 0, color: v ? getComputedStyle(v).color : '',
+      lines: v ? Math.round(v.getBoundingClientRect().height / parseFloat(getComputedStyle(v).lineHeight)) : 0,
+      btns: [...r.querySelectorAll('.chk-btn')].map((b) => { const q = b.getBoundingClientRect(); return { t: b.textContent, l: q.left, r: q.right, h: q.height, w: q.width }; }),
+      note: !!r.querySelector('.chk-note'), top: r.classList.contains('is-top') };
+  }));
+  let rows = await read();
+  ck('three items: Esther 8.9 (long), Ruth 1.4, Psalm 119.105', JSON.stringify(rows.map((r) => r.id)) === JSON.stringify(['EST.8.9', 'RUT.1.4', 'PSA.119.105']), rows.map((r) => r.id));
+  ck('each item keeps its verse label as a heading', JSON.stringify(rows.map((r) => r.label)) === JSON.stringify(['Esther 8.9', 'Ruth 1.4', 'Psalm 119.105']), rows.map((r) => r.label));
+  ck('each item shows the verse words, exactly equal to the record page source (TTBible), byte for byte', rows.every((r) => r.verse && r.src && r.verse === r.src && !r.missing), rows.map((r) => ({ id: r.id, same: r.verse === r.src, len: (r.verse || '').length })));
+  ck('Esther 8.9 is the long verse (' + (rows[0].verse || '').length + ' characters) and starts/ends exactly as the source', rows[0].verse.length > 400 && rows[0].verse === rows[0].src, (rows[0].verse || '').slice(0, 60));
+  ck('verse words are OpenDyslexic, at least 18px, white (high contrast), and no fail note shown', rows.every((r) => /OpenDyslexic/.test(r.font) && r.size >= 18 && r.color === 'rgb(255, 255, 255)' && !r.note), rows.map((r) => [r.font, r.size, r.color]));
+  ck('top item still highlighted', rows[0].top && !rows[1].top && !rows[2].top);
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const [W, H, name] of [[1024, 1366, 'checks-verse-text-1024x1366-ipad.png'], [1280, 900, 'checks-verse-text-1280x900-desktop.png'], [390, 844, 'checks-verse-text-390x844-phone.png'], [360, 844, 'checks-verse-text-360x844-phone.png']]) {
+    await page.setViewportSize({ width: W, height: H }); await sleep(400);
+    rows = await read();
+    const fit = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: innerWidth,
+      over: [...document.querySelectorAll('#checkList .chk-row, #checkList .chk-btn, #checkList .chk-verse')].filter((e) => { const q = e.getBoundingClientRect(); return q.right > innerWidth + 0.5 || q.left < -0.5; }).length,
+      clipped: [...document.querySelectorAll('#checkList .chk-verse')].filter((e) => e.scrollWidth > e.clientWidth + 1).length }));
+    const btnsOk = rows.every((r) => r.btns.length === 3 && r.btns.every((b) => b.l >= 0 && b.r <= W + 0.5 && b.h >= 24 && b.w > 30));
+    ck(W + 'x' + H + ': no sideways overflow, verse text not clipped, all Listen/Ignore/Re-record buttons inside the screen, text still exact', fit.doc <= fit.vw && fit.over === 0 && fit.clipped === 0 && btnsOk && rows.every((r) => r.verse === r.src), { fit, btnsOk, lines: rows.map((r) => r.lines) });
+    if (W === 360) ck('360px: the long Esther 8.9 verse wraps onto several lines (' + rows[0].lines + ')', rows[0].lines >= 6, rows[0].lines);
+    await page.screenshot({ path: path.join(SHOTS, name), fullPage: true });
+  }
+  // keys still work with the verse text shown
+  await page.setViewportSize({ width: 1024, height: 1366 }); await sleep(200);
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__plays = 0; const p = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__plays++; return p.apply(this, arguments); }; });
+  await page.keyboard.press('ArrowLeft');
+  ck('Left arrow still plays the top item', await poll(() => page.evaluate(() => window.__plays === 1), 5000));
+  await page.keyboard.press('ArrowRight');
+  await poll(() => page.evaluate(() => document.querySelectorAll('#checkList .chk-row').length === 2), 5000);
+  rows = await read();
+  ck('Right arrow still ignores the top item; Ruth 1.4 becomes top, highlighted, with its exact verse text', rows[0].id === 'RUT.1.4' && rows[0].top && rows[0].verse === rows[0].src, rows.map((r) => [r.id, r.top]));
+  await page.keyboard.press('Space');
+  await poll(() => page.evaluate(() => !document.getElementById('view-recorder').hidden), 5000); await sleep(600);
+  const rec = await page.evaluate(() => ({ cur: KJVRec.currentVerse(), btn: document.getElementById('recBtn').textContent }));
+  ck('Space still opens the record page on the top verse (Ruth 1.4) without recording', rec.cur === 'RUT.1.4' && rec.btn === 'Record', rec);
+  await page.keyboard.press('Space');
+  ck('a new Space press still starts recording', await poll(() => page.evaluate(() => document.getElementById('recBtn').textContent === 'Stop'), 10000));
+  await sleep(1500); await page.keyboard.press('Space');
+  ck('Space stops and the take is saved', await poll(() => page.evaluate(() => (VBVStages.get('RUT.1.4') || {}).sha256), 20000, 100));
+  await ctx.close();
+});
+
+await scenario('C7 verse text that cannot load: label plus a short clear line, no fail message', async () => {
+  const ctx = await newCtx(); const page = await openPage(ctx, 'c7');
+  await page.evaluate(async () => {
+    const db = await new Promise((res) => { const r = indexedDB.open('kjvrec.alerts.v1', 1); r.onsuccess = () => res(r.result); });
+    await new Promise((res) => { const t = db.transaction('alerts', 'readwrite'); t.objectStore('alerts').put({ id: 'RUT.2.3', file: 'Ruth 2.3.wav', sha256: 'b'.repeat(64), note: 'Missing word: and', issues: ['Missing word: and'], flags: [], at: new Date().toISOString() }); t.oncomplete = res; });
+    // make the verse text unavailable
+    TTBible.verseById = () => '';
+    if (VBV.verseText) VBV.verseText = () => '';
+  });
+  await page.click('#tab-checks');
+  await poll(() => page.evaluate(() => document.querySelectorAll('#checkList .chk-row').length === 1), 5000);
+  const r = await page.evaluate(() => { const row = document.querySelector('#checkList .chk-row'); return { label: row.querySelector('.chk-head strong').textContent, verse: (row.querySelector('.chk-verse') || {}).textContent, missing: !!(row.querySelector('.chk-verse') || {}).classList?.contains('is-missing'), text: row.textContent }; });
+  ck('text unavailable: label shown plus "The verse text could not load.", and no fail message', r.label === 'Ruth 2.3' && r.verse === 'The verse text could not load.' && r.missing && !/Missing word/.test(r.text), r);
+  await ctx.close();
+});
+
 await scenario('C5 Drive safety + health', async () => {
   const bad = driveCalls.filter((c) => c.method === 'DELETE' || /trashed/i.test(c.body || '') || /\/trash\b/.test(c.url));
   ck('zero Drive delete / trash calls (' + driveCalls.length + ' Drive calls seen)', bad.length === 0, bad.slice(0, 3));
