@@ -202,7 +202,8 @@ html, body {
 }
 .chk-head { min-width: 0; }
 .chk-head strong { display: block; font-size: 16px; }
-.chk-note { display: block; color: #facc15; font-size: 14px; line-height: 1.3; }
+/* The top flagged item: the one the arrow keys and Spacebar operate on. */
+.chk-row.is-top { border-color: #fff; outline: 4px solid #facc15; outline-offset: 2px; background: #1a1a00; }
 .chk-acts { display: flex; flex-direction: row; gap: 6px; flex: 0 0 auto; }
 .chk-btn {
   font: inherit;

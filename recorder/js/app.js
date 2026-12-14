@@ -524,19 +524,16 @@
       return;
     }
     rows.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-    rows.forEach(function (row) {
+    rows.forEach(function (row, i) {
       var item = document.createElement("div");
-      item.className = "chk-row";
+      item.className = i === 0 ? "chk-row is-top" : "chk-row"; // the top item is the one the keys operate on
+      if (i === 0) item.setAttribute("aria-current", "true");
       item.dataset.id = row.id;
       var head = document.createElement("div");
       head.className = "chk-head";
       var ref = document.createElement("strong");
       ref.textContent = verseRef(row.id);
-      var note = document.createElement("span");
-      note.className = "chk-note";
-      note.textContent = row.note || (row.issues && row.issues[0]) || "Flagged";
-      head.appendChild(ref);
-      head.appendChild(note);
+      head.appendChild(ref); // the fail note is kept in the alert data but no longer shown (Robin, 14 Dec 2026)
       var acts = document.createElement("div");
       acts.className = "chk-acts";
       [["Listen", "listen"], ["Ignore", "ignore"], ["Re-record", "rerecord"]].forEach(function (pair) {
@@ -649,12 +646,34 @@
     if (d && !d.hidden) return true;
     return !!document.querySelector("dialog[open], [role='dialog']:not([hidden]), [aria-modal='true']:not([hidden])");
   }
+  function checksShown() {
+    var v = $("view-checks");
+    return !!(v && !v.hidden);
+  }
+  // The highlighted top item of the Checks list (null when the list is empty).
+  function topCheckId() {
+    var row = document.querySelector("#checkList .chk-row.is-top");
+    return row ? row.dataset.id : null;
+  }
   function bindKeys() {
     document.addEventListener("keydown", function (e) {
       var space = e.code === "Space" || e.key === " " || e.key === "Spacebar";
       var arrow = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
       if (!space && !arrow) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts (e.g. Alt+Left = Back) keep working
+      if (checksShown() && !recorderShown()) {
+        if (inTextField(e.target) || inTextField(document.activeElement)) return;
+        if (dialogOpen()) return;
+        // No page scroll, and a focused button never also gets its own Space/arrow "click".
+        e.preventDefault();
+        if (e.repeat) return;
+        var id = topCheckId();
+        if (!id) return; // empty list: nothing to do
+        if (space) rerecordAlert(id); // opens the record page on that verse; recording starts only on a new Space press there
+        else if (arrow === -1) listenAlert(id);
+        else ignoreAlert(id);
+        return;
+      }
       if (!recorderShown()) return;
       if (inTextField(e.target) || inTextField(document.activeElement)) return;
       if (dialogOpen()) return;
@@ -674,6 +693,12 @@
     document.addEventListener("keyup", function (e) {
       var space = e.code === "Space" || e.key === " " || e.key === "Spacebar";
       if (!space || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (checksShown() && !recorderShown()) {
+        if (inTextField(e.target) || inTextField(document.activeElement)) return;
+        if (dialogOpen()) return;
+        e.preventDefault();
+        return;
+      }
       if (!recorderShown()) return;
       if (inTextField(e.target) || inTextField(document.activeElement)) return;
       if (dialogOpen()) return;
