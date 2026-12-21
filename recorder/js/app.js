@@ -603,6 +603,20 @@
     if (!confirm("Clear " + name + " on this page? This does not delete any file in Drive.")) return;
     resetChapter(code, ch, name);
   };
+  /* ---------- Mark a chapter recorded by hand or from a Free Recorder chapter save (progress only; never Checks, never Drive) ---------- */
+  // Marks every verse of the chapter as recorded (stage 1) unless it is already recorded, so a later stage is never lowered.
+  // Uses the same per-verse store as the verse recorder, so book counts, the header count and the online save follow as usual.
+  VBV.markChapterRecorded = function (code, ch) {
+    if (!window.VBVStages || !VBV.idsFor) return 0;
+    var unit = VBV.idsFor(code, ch), at = new Date().toISOString(), n = 0;
+    unit.ids.forEach(function (id) {
+      var cur = null;
+      try { cur = VBVStages.get(id); } catch (e) { cur = null; }
+      if (cur && (cur.st | 0) > 0) return;
+      try { VBVStages.setVerse(id, { st: 1, at: at }); n++; } catch (e) { console.warn(e); }
+    });
+    return n;
+  };
   /* ---------- settings ---------- */
   function bindSettings() {
     var open = $("settingsBtn"), close = $("settingsClose"), scrim = $("scrim-settings"), drawer = $("drawer-settings");

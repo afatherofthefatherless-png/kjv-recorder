@@ -93,6 +93,8 @@ var VBV = window.VBV = window.VBV || {};
       x.setAttribute('aria-label', b.name + ': ' + fmt(r) + ' of ' + fmt(t) + ' verses recorded. Show its chapters'); });
     recRows.forEach(function (w) { var cbs = w.querySelectorAll('.vbvg-clearbtn'); if (!cbs.length) return; var bk = DM.BOOKS[bookIdx(cbs[0].dataset.book)], c = +cbs[0].dataset.ch, g0 = DM.verseIndex(bk.code + '.' + c + '.1'), any = false;
       for (var g = g0; g < g0 + bk.counts[c - 1]; g++) if (recArr[g]) { any = true; break; } Array.prototype.forEach.call(cbs, function (cb) { if (cb.hidden === any) cb.hidden = !any; }); }); // m4.2
+      recRows.forEach(function (w) { var mb = w.querySelector('.vbvg-markbtn'); if (!mb) return; var bk = DM.BOOKS[bookIdx(mb.dataset.book)], c = +mb.dataset.ch, g0 = DM.verseIndex(bk.code + '.' + c + '.1'), all = true;
+        for (var g = g0; g < g0 + bk.counts[c - 1]; g++) if (!recArr[g]) { all = false; break; } if (mb.hidden !== all) mb.hidden = all; }); // Mark recorded: hidden once every verse of the chapter is recorded
     if (curBook && bar) { var b = DM.BOOKS[bookIdx(curBook)], s = bar.querySelector('.vbvg-sub'); if (s) s.textContent = fmt(bookRec(b)) + ' of ' + fmt(bookTotal(b)) + ' verses recorded  \u00b7  ' + b.chapters + (b.chapters === 1 ? ' chapter' : ' chapters'); }
     recArr = null;
   }
@@ -104,6 +106,10 @@ var VBV = window.VBV = window.VBV || {};
       var w = el('div', 'vbvg-rec'), x = el('button', 'kjb-primary vbvg-recbtn', 'Record ' + chName(b, ch)); x.type = 'button'; x.dataset.book = b.code; x.dataset.ch = ch;
       x.addEventListener('click', function (e) { e.stopPropagation(); recordChapter(b.code, ch); });
       w.appendChild(x);
+      var mb = el('button', 'vbvg-markbtn', 'Mark recorded'); mb.type = 'button'; mb.dataset.book = b.code; mb.dataset.ch = ch;
+      mb.setAttribute('aria-label', 'Mark ' + chName(b, ch) + ' recorded');
+      mb.addEventListener('click', function (e) { e.stopPropagation(); if (VBV.markChapterRecorded) { VBV.markChapterRecorded(b.code, ch); refreshBooks(); } });
+      w.appendChild(mb);
       var cb = el('button', 'vbvg-clearbtn', 'Clear this chapter'); cb.type = 'button'; cb.dataset.book = b.code; cb.dataset.ch = ch; cb.setAttribute('aria-label', 'Clear ' + chName(b, ch) + ': mark its verses as not recorded');
       cb.addEventListener('click', function (e) { e.stopPropagation(); if (VBV.clearChapter) VBV.clearChapter(b.code, ch, chName(b, ch)); });
       w.appendChild(cb); row.after(w); recRows.push(w);
@@ -117,7 +123,7 @@ var VBV = window.VBV = window.VBV || {};
     filterCss.textContent = keep + '#vbvMap .dm-bh, #vbvMap .dm-row:not([data-book="' + code + '"]):not([data-book="GEN"][data-ch="1"]), #vbvMap:not([data-vbv-panel]) .dm-panel, #vbvMap .dm-row:not([data-book="' + code + '"]) + .dm-panel, #vbvMap:not([data-vbv-panel]) .dm-backbtn { display: none !important; }';
     books.hidden = true; bar.hidden = false; mapEl.hidden = false;
     var h = bar.querySelector('.vbvg-h'); h.textContent = b.name; refreshBooks();
-    addRecButtons(b); refreshBooks(); // m4.2: Clear this chapter visibility
+    addRecButtons(b); refreshBooks(); // m4.2: Clear this chapter visibility; Mark recorded visibility
     var last = lastActive(), lp = last && last.split('.');
     var open = ch || (lp && lp[0] === code ? +lp[1] : firstOpenCh(b));
     map.openChapter(code, open);

@@ -280,60 +280,45 @@ html, body {
   .nav-row button[role="tab"] { font-size: 14px; padding: 4px 6px; }
 }
 
-/* Free Recorder verse-card prompter (Robin's sketch) */
+/* Free Recorder chapter reading box */
 .free-name-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; flex-wrap: wrap; }
 .free-name-row .free-label { margin: 0; white-space: nowrap; }
 .free-name-row .free-input { flex: 1 1 200px; width: auto; max-width: 420px; }
 .free-card {
-  position: relative;
   border: 2px solid #fff;
   border-radius: 12px;
   background: #000;
   padding: 10px 16px 12px;
   margin: 6px 0 10px;
-  min-height: 46vh;
   display: flex;
   flex-direction: column;
 }
-.free-ref { margin: 0 0 6px; color: #bbb; font-size: 15px; min-height: 1.4em; }
-.free-verse {
-  position: relative;
-  flex: 1 1 auto;
+.free-ref { margin: 0 0 6px; color: #fff; font-size: 20px; font-weight: 700; min-height: 1.4em; }
+.free-chapter {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  height: clamp(260px, 58vh, 720px);
   font-family: "OpenDyslexic", system-ui, sans-serif;
-  font-size: clamp(26px, 4.2vw, 44px);
-  line-height: 1.75;
+  font-size: clamp(24px, 3.2vw, 36px);
+  line-height: 1.7;
   color: #fff;
-  padding-bottom: 12px;
+  padding: 2px 6px 8px 0;
+  scrollbar-color: #fff #222;
 }
-.free-word { white-space: normal; }
+.free-chapter:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.free-v { margin: 0 0 0.6em; }
+.free-v:last-child { margin-bottom: 0; }
+.free-vnum {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 0.35em;
+  font-size: 0.7em;
+  font-weight: 700;
+  color: #facc15;
+  vertical-align: 0.15em;
+}
 .free-red { color: #FF3333; }
-.free-bl { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
-.free-underline {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 5px;
-  border-radius: 999px;
-  background: #ffe81f;
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, width, opacity;
-}
-.free-play-row { display: flex; justify-content: center; margin-top: 8px; }
-#freePlayBtn, .free-steps button {
-  font: inherit; font-family: "OpenDyslexic", system-ui, sans-serif;
-  font-size: 18px; font-weight: 700; min-height: 44px; min-width: 110px; padding: 6px 18px;
-  border: 2px solid #fff; border-radius: 10px; background: #000; color: #fff; cursor: pointer;
-}
-.free-steps { display: flex; gap: 10px; margin: 0 0 10px; }
-.free-steps button:disabled { opacity: .45; cursor: not-allowed; }
-.free-ctl { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin: 0 0 10px; font-size: 16px; }
-.free-ctl label { display: inline-flex; align-items: center; gap: 8px; }
-.free-ctl input[type=range] { width: 160px; accent-color: #ffe81f; }
-.free-ctl input[type=number] {
-  width: 80px; font: inherit; font-size: 16px; min-height: 40px; padding: 2px 6px;
-  background: #000; color: #fff; border: 2px solid #fff; border-radius: 8px;
-}
 .free-rec-bar { display: flex; gap: 10px; justify-content: flex-start; margin-top: 6px; }
 #freeRecBtn, #freeSendBtn {
   font: inherit; font-family: "OpenDyslexic", system-ui, sans-serif;
@@ -342,17 +327,19 @@ html, body {
 }
 #freeSendBtn { background: #000; color: #fff; }
 #freeSendBtn:disabled { opacity: .45; cursor: not-allowed; }
-#freeRecBtn:focus-visible, #freeSendBtn:focus-visible, #freePlayBtn:focus-visible, .free-steps button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#freeRecBtn:focus-visible, #freeSendBtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .free-row.is-held .free-row-state { color: #facc15; }
 
-#freeUnderlineToggle {
-  font: inherit; font-family: "OpenDyslexic", system-ui, sans-serif;
-  font-size: 16px; font-weight: 700; min-height: 44px; min-width: 150px; padding: 4px 14px;
-  border: 2px solid #ffe81f; border-radius: 10px; background: #ffe81f; color: #000; cursor: pointer;
-}
-#freeUnderlineToggle.is-off { background: #000; color: #fff; border-color: #fff; }
-#freeUnderlineToggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 600px) {
   .free-name-row { flex-wrap: nowrap; }
   .free-name-row .free-input { flex: 1 1 0; min-width: 0; }
+  /* phone: keep File name, the reading box and Rec / Send on one screen */
+  .free-chapter { height: clamp(220px, calc(100vh - 470px), 640px); }
+  .free-chapter { height: clamp(220px, calc(100dvh - 470px), 640px); }
 }
+
+/* Tracker: Mark recorded, a secondary button beside Record <chapter>; hidden once every verse of the chapter is recorded. */
+#vbvMap .vbvg-markbtn { font: inherit; font-family: 'OpenDyslexic', system-ui, sans-serif; min-height: 48px; font-size: 16px; font-weight: 700; padding: 4px 18px; margin-left: 12px; background: #000; color: #fff; border: 2px solid #fff; border-radius: 10px; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+#vbvMap .vbvg-markbtn:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+#vbvMap .vbvg-markbtn[hidden] { display: none !important; }
+@media (max-width: 600px) { #vbvMap .vbvg-markbtn { width: 100%; margin: 8px 0 0; } }
