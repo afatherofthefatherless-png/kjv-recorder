@@ -65,13 +65,28 @@
 </section>
 
 <section id="view-free" hidden role="tabpanel" aria-labelledby="tab-free">
-  <h1>Free Recorder</h1>
-  <p class="kjb-muted">Type a file name, then record. It is saved to Drive 00 Inbox with that name, the same way as a verse recording, with no word check.</p>
-  <label class="free-label" for="freeName">File name</label>
-  <input type="text" id="freeName" class="free-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="freePreview">
-  <p class="free-preview" id="freePreview" aria-live="polite"></p>
-  <div class="rec-bar">
-    <button type="button" id="freeRecBtn" aria-pressed="false">Record</button>
+  <div class="free-name-row">
+    <label class="free-label" for="freeName">File name :-</label>
+    <input type="text" id="freeName" class="free-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+  </div>
+  <div class="free-card" id="freeCard" hidden>
+    <p class="free-ref" id="freeVerseRef"></p>
+    <div class="free-verse" id="freeVerseText" aria-live="off"></div>
+    <div class="free-underline" id="freeUnderline" aria-hidden="true"></div>
+    <div class="free-play-row"><button type="button" id="freePlayBtn" aria-pressed="false">Play</button></div>
+  </div>
+  <div class="free-steps" id="freeSteps" hidden>
+    <button type="button" id="freePrev">◀ Back</button>
+    <button type="button" id="freeNext">Forward ▶</button>
+  </div>
+  <div class="free-ctl" id="freePrompterCtl" hidden>
+    <label for="freeWpm">Pace <input type="range" id="freeWpm" min="110" max="190" step="1" value="150"> <output id="freeWpmOut">150 wpm</output></label>
+    <button type="button" id="freeUnderlineToggle" aria-pressed="true">Underline: On</button>
+    <label for="freePause">Pause between verses <input type="number" id="freePause" min="0" max="10" step="0.5" value="2.0"> s</label>
+  </div>
+  <div class="free-rec-bar">
+    <button type="button" id="freeRecBtn" aria-pressed="false">Rec</button>
+    <button type="button" id="freeSendBtn" disabled>Send</button>
   </div>
   <p class="rec-status" id="freeStatus" role="status" aria-live="polite"></p>
   <div id="freeSession" hidden>
@@ -123,6 +138,7 @@
 <script src="vendor/vbv-home.js"></script>
 <script src="vendor/vbv-drive-mark.js"></script>
 <script src="js/app.js"></script>
+<script src="js/free-prompter.js"></script>
 <script src="js/free-recorder.js"></script>
 <script src="js/online-save.js?v=err1"></script>
 </body>

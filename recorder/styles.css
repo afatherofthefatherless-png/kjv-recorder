@@ -314,3 +314,82 @@ html, body {
   .nav-row { gap: 6px; }
   .nav-row button[role="tab"] { font-size: 14px; padding: 4px 6px; }
 }
+
+/* Free Recorder verse-card prompter (Robin's sketch) */
+#view-free .free-h2 + *, #view-free h1 { }
+.free-name-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; flex-wrap: wrap; }
+.free-name-row .free-label { margin: 0; white-space: nowrap; }
+.free-name-row .free-input { flex: 1 1 200px; width: auto; max-width: 420px; }
+.free-card {
+  position: relative;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: #000;
+  padding: 10px 16px 12px;
+  margin: 6px 0 10px;
+  min-height: 46vh;
+  display: flex;
+  flex-direction: column;
+}
+.free-ref { margin: 0 0 6px; color: #bbb; font-size: 15px; min-height: 1.4em; }
+.free-verse {
+  position: relative;
+  flex: 1 1 auto;
+  font-family: "OpenDyslexic", system-ui, sans-serif;
+  font-size: clamp(26px, 4.2vw, 44px);
+  line-height: 1.75;
+  color: #fff;
+  padding-bottom: 12px;
+}
+.free-word { white-space: normal; }
+.free-red { color: #FF3333; }
+.free-bl { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+.free-underline {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 5px;
+  border-radius: 999px;
+  background: #ffe81f;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width, opacity;
+}
+.free-play-row { display: flex; justify-content: center; margin-top: 8px; }
+#freePlayBtn, .free-steps button {
+  font: inherit; font-family: "OpenDyslexic", system-ui, sans-serif;
+  font-size: 18px; font-weight: 700; min-height: 44px; min-width: 110px; padding: 6px 18px;
+  border: 2px solid #fff; border-radius: 10px; background: #000; color: #fff; cursor: pointer;
+}
+.free-steps { display: flex; gap: 10px; margin: 0 0 10px; }
+.free-steps button:disabled { opacity: .45; cursor: not-allowed; }
+.free-ctl { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin: 0 0 10px; font-size: 16px; }
+.free-ctl label { display: inline-flex; align-items: center; gap: 8px; }
+.free-ctl input[type=range] { width: 160px; accent-color: #ffe81f; }
+.free-ctl input[type=number] {
+  width: 80px; font: inherit; font-size: 16px; min-height: 40px; padding: 2px 6px;
+  background: #000; color: #fff; border: 2px solid #fff; border-radius: 8px;
+}
+.free-rec-bar { display: flex; gap: 10px; justify-content: flex-start; margin-top: 6px; }
+#freeRecBtn, #freeSendBtn {
+  font: inherit; font-family: "OpenDyslexic", system-ui, sans-serif;
+  font-size: 18px; font-weight: 700; min-height: 44px; min-width: 96px; padding: 6px 16px;
+  border: 2px solid #fff; border-radius: 10px; background: #fff; color: #000; cursor: pointer;
+}
+#freeRecBtn.is-stop { background: #c62828; color: #fff; }
+#freeSendBtn { background: #000; color: #fff; }
+#freeSendBtn:disabled { opacity: .45; cursor: not-allowed; }
+#freeRecBtn:focus-visible, #freeSendBtn:focus-visible, #freePlayBtn:focus-visible, .free-steps button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.free-row.is-held .free-row-state { color: #facc15; }
+
+#freeUnderlineToggle {
+  font: inherit; font-family: "OpenDyslexic", system-ui, sans-serif;
+  font-size: 16px; font-weight: 700; min-height: 44px; min-width: 150px; padding: 4px 14px;
+  border: 2px solid #ffe81f; border-radius: 10px; background: #ffe81f; color: #000; cursor: pointer;
+}
+#freeUnderlineToggle.is-off { background: #000; color: #fff; border-color: #fff; }
+#freeUnderlineToggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .free-name-row { flex-wrap: nowrap; }
+  .free-name-row .free-input { flex: 1 1 0; min-width: 0; }
+}
