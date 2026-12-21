@@ -4,21 +4,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #000;
 body { margin: 0; background: #000; color: #fff; font-family: 'OpenDyslexic', system-ui, sans-serif; font-size: 18px; line-height: 1.6; overflow-x: hidden; }
 [data-kjb-app][hidden] { display: none !important; }
 .kjb-drawer[hidden], .kjb-scrim[hidden] { display: none !important; }
-.kjb-loading { max-width: 1100px; margin: 24px auto; padding: 0 14px; color: #bbb; }
 
-/* top bar: three tabs */
-#shell-top { position: sticky; top: 0; z-index: 40; background: #000; border-bottom: 2px solid #fff; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 10px; }
-.kjb-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 1100px; margin: 0 auto; }
-.kjb-tabs button { font: inherit; font-family: 'OpenDyslexic', system-ui, sans-serif; min-height: 64px; font-size: 21px; font-weight: 700; line-height: 1.2; background: #000; color: #fff; border: 2px solid #fff; border-radius: 14px; padding: 6px 8px; cursor: pointer; touch-action: manipulation; }
-.kjb-tabs button[aria-selected="true"] { background: #fff; color: #000; }
-.kjb-tabs button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
-.kjb-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-@media (max-width: 600px) { .kjb-tabs button { font-size: 17px; padding: 4px; } #shell-top { padding-left: 10px; padding-right: 10px; } .kjb-tabs { gap: 6px; } }
+@media (max-width: 600px) { #shell-top { padding-left: 10px; padding-right: 10px; } }
 
-/* title row with the one Settings & info button */
-.kjb-titlerow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 12px; }
-.kjb-titlerow h1 { font-size: 26px; margin: 0; line-height: 1.3; }
-.kjb-titlerow h1:focus { outline: none; }
 .kjb-setbtn, .kjb-second, .kjb-primary { font: inherit; font-family: 'OpenDyslexic', system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-align: center; border-radius: 12px; cursor: pointer; touch-action: manipulation; line-height: 1.25; max-width: 100%; white-space: normal; }
 .kjb-setbtn { flex: none; min-height: 56px; font-size: 18px; font-weight: 700; padding: 8px 16px; background: #000; color: #fff; border: 2px solid #fff; }
 .kjb-gear { font-size: 24px; line-height: 1; }
@@ -26,26 +14,8 @@ body { margin: 0; background: #000; color: #fff; font-family: 'OpenDyslexic', sy
 .kjb-primary { min-height: 68px; font-size: 21px; font-weight: 700; padding: 12px 26px; background: #fff; color: #000; border: 2px solid #fff; }
 .kjb-setbtn:focus-visible, .kjb-second:focus-visible, .kjb-primary:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .kjb-second:disabled, .kjb-primary:disabled { opacity: .45; cursor: not-allowed; }
-.kjb-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.kjb-stack > button { width: 100%; }
 .kjb-muted { color: #bbb; font-size: 16px; }
-.kjb-line { min-height: 1.6em; margin-top: 8px; }
-.kjb-line.bad, .kjb-warnline { border: 2px solid #facc15; border-radius: 10px; padding: 8px 12px; }
-.kjb-panel { background: #111; border: 2px solid #555; border-radius: 14px; padding: 16px; }
-.kjb-wrap { max-width: 1100px; margin: 0 auto; padding: 0 14px 140px; }
 
-/* ---------- Tracker ---------- */
-.kjb-tgrid { display: grid; gap: 16px; }
-.kjb-tmain { min-width: 0; }
-.kjb-mig { border: 2px solid #fff; border-radius: 14px; padding: 16px; margin: 0 0 16px; background: #111; }
-.kjb-mig h2 { margin-top: 0; font-size: 22px; }
-.kjb-mig h2:focus { outline: none; }
-.kjb-mig h3 { font-size: 19px; margin: 0 0 6px; }
-.kjb-migbox { border-top: 2px solid #555; padding-top: 12px; margin-top: 12px; }
-.kjb-mig input[type=text], .kjb-mig textarea { width: 100%; }
-.kjb-counts { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 17px; }
-.kjb-counts th, .kjb-counts td { border: 2px solid #555; padding: 6px 10px; text-align: left; }
-.kjb-counts thead th { font-size: 15px; color: #bbb; }
 
 /* ---------- Settings & info drawer (one per tab, same place) ---------- */
 .kjb-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .72); z-index: 59; }
@@ -66,9 +36,7 @@ details.kjb-sec[open] > summary::before { content: "\2212"; }
 details.kjb-sec > summary .t { display: flex; flex-direction: column; line-height: 1.3; }
 details.kjb-sec > summary .hint { font-weight: 400; font-size: 15px; color: #bbb; }
 details.kjb-sec > .in { padding: 0 14px 14px; }
-.kjb-ddivider { font-size: 15px; color: #bbb; margin: 18px 0 8px; }
 .kjb-build { margin-top: 16px; font-size: 15px; }
-.kjb-drawer .grid.kjb-grid1 { grid-template-columns: 1fr; }
 
 
 
@@ -231,7 +199,6 @@ html, body {
 
 /* Free Recorder */
 #view-free { max-width: 1100px; margin: 0 auto; padding: 0 14px 80px; }
-#view-free h1 { font-size: 22px; margin: 16px 0 4px; }
 .free-label { display: block; margin: 14px 0 6px; font-size: 18px; font-weight: 700; }
 .free-input {
   display: block;
@@ -250,7 +217,6 @@ html, body {
 }
 .free-input:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
 .free-input:disabled { opacity: .6; }
-.free-preview { margin: 8px 0 0; font-size: 17px; color: #fff; min-height: 1.5em; overflow-wrap: anywhere; }
 #freeRecBtn {
   font: inherit;
   font-family: "OpenDyslexic", system-ui, sans-serif;
@@ -301,7 +267,6 @@ html, body {
   .free-row { grid-template-columns: minmax(0, 1fr) auto; }
   .free-row-state { grid-column: 1; }
   .free-listen { grid-column: 2; grid-row: 1 / span 2; }
-  .nav-row button[role="tab"] { padding: 4px 8px; min-height: 44px; }
 }
 
 .free-row.is-waiting .free-row-state { color: #facc15; }
@@ -316,7 +281,6 @@ html, body {
 }
 
 /* Free Recorder verse-card prompter (Robin's sketch) */
-#view-free .free-h2 + *, #view-free h1 { }
 .free-name-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; flex-wrap: wrap; }
 .free-name-row .free-label { margin: 0; white-space: nowrap; }
 .free-name-row .free-input { flex: 1 1 200px; width: auto; max-width: 420px; }
@@ -376,7 +340,6 @@ html, body {
   font-size: 18px; font-weight: 700; min-height: 44px; min-width: 96px; padding: 6px 16px;
   border: 2px solid #fff; border-radius: 10px; background: #fff; color: #000; cursor: pointer;
 }
-#freeRecBtn.is-stop { background: #c62828; color: #fff; }
 #freeSendBtn { background: #000; color: #fff; }
 #freeSendBtn:disabled { opacity: .45; cursor: not-allowed; }
 #freeRecBtn:focus-visible, #freeSendBtn:focus-visible, #freePlayBtn:focus-visible, .free-steps button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

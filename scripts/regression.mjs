@@ -27,7 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { equiv, checkTranscript } from '../word-check.js';
+import { equiv, checkTranscript } from '../recorder/word-check.js';
 
 const require = createRequire('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core/index.js');
 const { chromium } = require('playwright-core');
