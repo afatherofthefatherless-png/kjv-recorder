@@ -22,6 +22,7 @@
   <div class="nav-row" role="tablist" aria-label="Views">
     <button type="button" role="tab" id="tab-tracker" aria-selected="true" aria-controls="view-tracker">Tracker</button>
     <button type="button" role="tab" id="tab-checks" aria-selected="false" aria-controls="view-checks">Checks</button>
+    <button type="button" role="tab" id="tab-free" aria-selected="false" aria-controls="view-free">Free Recorder</button>
     <button type="button" class="kjb-setbtn" id="settingsBtn" aria-haspopup="dialog" aria-controls="drawer-settings">
       <span class="kjb-gear" aria-hidden="true">&#9881;</span> Settings
     </button>
@@ -61,6 +62,22 @@
   <h1>Checks</h1>
   <p class="kjb-muted">Takes that were flagged stay on this iPad so you can listen and decide. They are already saved to Drive.</p>
   <div id="checkList"></div>
+</section>
+
+<section id="view-free" hidden role="tabpanel" aria-labelledby="tab-free">
+  <h1>Free Recorder</h1>
+  <p class="kjb-muted">Type a file name, then record. It is saved to Drive 00 Inbox with that name, the same way as a verse recording, with no word check.</p>
+  <label class="free-label" for="freeName">File name</label>
+  <input type="text" id="freeName" class="free-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="freePreview">
+  <p class="free-preview" id="freePreview" aria-live="polite"></p>
+  <div class="rec-bar">
+    <button type="button" id="freeRecBtn" aria-pressed="false">Record</button>
+  </div>
+  <p class="rec-status" id="freeStatus" role="status" aria-live="polite"></p>
+  <div id="freeSession" hidden>
+    <h2 class="free-h2">Recorded in this session</h2>
+    <ul id="freeList" class="free-list"></ul>
+  </div>
 </section>
 
 <div class="kjb-scrim" id="scrim-settings" hidden></div>
@@ -106,6 +123,7 @@
 <script src="vendor/vbv-home.js"></script>
 <script src="vendor/vbv-drive-mark.js"></script>
 <script src="js/app.js"></script>
+<script src="js/free-recorder.js"></script>
 <script src="js/online-save.js?v=err1"></script>
 </body>
 </html>

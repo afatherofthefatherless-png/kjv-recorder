@@ -246,7 +246,7 @@
 
   /* ---------- views ---------- */
   function showView(name) {
-    ["tracker", "recorder", "checks"].forEach(function (v) {
+    ["tracker", "recorder", "checks", "free"].forEach(function (v) {
       var el = $("view-" + v);
       if (el) el.hidden = v !== name;
       var tab = $("tab-" + v);
@@ -717,8 +717,8 @@
     $("recBtn").addEventListener("click", function () { onRecordStop().catch(function (e) { setStatus((e && e.message) || String(e), "err"); }); });
     $("prevVerse") && $("prevVerse").addEventListener("click", function () { goTrack(-1); });
     $("nextVerse") && $("nextVerse").addEventListener("click", function () { goTrack(1); });
-    $("tab-tracker").addEventListener("click", function () { if (recording || micBusy) return; showView("tracker"); });
-    $("tab-checks").addEventListener("click", function () { if (recording || micBusy) return; showView("checks"); });
+    $("tab-tracker").addEventListener("click", function () { if (recording || micBusy || (window.FreeRecorder && FreeRecorder.busy())) return; showView("tracker"); });
+    $("tab-checks").addEventListener("click", function () { if (recording || micBusy || (window.FreeRecorder && FreeRecorder.busy())) return; showView("checks"); });
     $("backTracker") && $("backTracker").addEventListener("click", function () { if (recording || micBusy) return; showView("tracker"); });
     bindKeys();
     $("checkList").addEventListener("click", function (e) {

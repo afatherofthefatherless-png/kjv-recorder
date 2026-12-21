@@ -228,3 +228,89 @@ html, body {
 .linkish { font-size: 16px; background: none; border: 0; color: #fff; text-decoration: underline; cursor: pointer; padding: 0; font-family: inherit; }
 
 [hidden] { display: none !important; }
+
+/* Free Recorder */
+#view-free { max-width: 1100px; margin: 0 auto; padding: 0 14px 80px; }
+#view-free h1 { font-size: 22px; margin: 16px 0 4px; }
+.free-label { display: block; margin: 14px 0 6px; font-size: 18px; font-weight: 700; }
+.free-input {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  box-sizing: border-box;
+  font: inherit;
+  font-family: "OpenDyslexic", system-ui, sans-serif;
+  font-size: 22px;
+  min-height: 52px;
+  padding: 8px 12px;
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 10px;
+}
+.free-input:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.free-input:disabled { opacity: .6; }
+.free-preview { margin: 8px 0 0; font-size: 17px; color: #fff; min-height: 1.5em; overflow-wrap: anywhere; }
+#freeRecBtn {
+  font: inherit;
+  font-family: "OpenDyslexic", system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 96px;
+  padding: 6px 16px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+}
+#freeRecBtn.is-stop { background: #c62828; color: #fff; border-color: #fff; }
+#freeRecBtn:focus-visible, .free-listen:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.free-h2 { font-size: 18px; margin: 18px 0 6px; }
+.free-list { list-style: none; margin: 0; padding: 0; max-width: 640px; }
+.free-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px 12px;
+  align-items: center;
+  border: 2px solid #555;
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin: 6px 0;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.free-row-name { font-size: 17px; overflow-wrap: anywhere; }
+.free-row-state { font-size: 15px; color: #bbb; }
+.free-row.is-saved .free-row-state { color: #86efac; }
+.free-row.is-failed .free-row-state { color: #ff8a80; }
+.free-listen {
+  font: inherit;
+  font-family: "OpenDyslexic", system-ui, sans-serif;
+  font-size: 14px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid #fff;
+  border-radius: 6px;
+  background: #000;
+  color: #fff;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .free-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .free-row-state { grid-column: 1; }
+  .free-listen { grid-column: 2; grid-row: 1 / span 2; }
+  .nav-row button[role="tab"] { padding: 4px 8px; min-height: 44px; }
+}
+
+.free-row.is-waiting .free-row-state { color: #facc15; }
+
+/* Free Recorder: on phones keep Tracker, Checks and Free Recorder on one top row (Settings may wrap below, as before). */
+@media (max-width: 480px) {
+  .nav-row button[role="tab"] { font-size: 15px; padding: 4px 8px; min-height: 44px; }
+}
+@media (max-width: 380px) {
+  .nav-row { gap: 6px; }
+  .nav-row button[role="tab"] { font-size: 14px; padding: 4px 6px; }
+}
