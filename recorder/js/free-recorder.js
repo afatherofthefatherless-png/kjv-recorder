@@ -1,6 +1,6 @@
 /* Free Recorder: record anything under a typed file name.
    Same microphone pipeline as the verse recorder (KJVCapture: worklet, normalize, 48 kHz mono 16-bit WAV)
-   and the same Drive save queue into 00 Inbox, through VBV.storage.savePassage(file, wav), the existing
+   and the same Drive save queue into 00 Inbox / 01 Audio, through VBV.storage.savePassage(file, wav), the existing
    named-file save that is marked as "not a verse": it never reports a saved verse. After Drive confirms
    the save, a Bible-chapter file name marks that chapter recorded on the Tracker (see markChapterIfBible).
    No word check, no Checks entry. Session list lives in memory only.
@@ -107,7 +107,7 @@
     if (p && p.catch) p.catch(function () { stopListen(); });
   }
 
-  /* ---------- Drive save (same queue and 00 Inbox as verse recordings) ---------- */
+  /* ---------- Drive save (same queue and 00 Inbox / 01 Audio as verse recordings) ---------- */
   function saveError(e) {
     var k = e && e.kind;
     if (k === "signin" || k === "auth" || k === "folder") return "Not signed in to Google Drive. Sign in, then record it again.";

@@ -1,13 +1,14 @@
 /* Extracted verbatim from live index.html (vbv-drive.js). Do not edit to change save behaviour. */
 /* ---- vbv-drive.js ---- */
 /* VBV M4: Drive Save. The recorder's storage (§E) backed by Google Drive.
-   Writes only into 00 Inbox (by id). Exact whole-name match 'Book C.V.wav'. New file = one multipart/resumable create;
+   Writes only into 00 Inbox / 01 Audio (by id). Exact whole-name match 'Book C.V.wav'. New file = one multipart/resumable create;
    retake = media PATCH on the stored fileId. Before a create, the exact name is looked up in the Inbox and the
    02 KJB verse audio book folders (by id chain) so a retake never duplicates. Queue lives in IndexedDB.
    Uses only the page's existing token (drive.file + drive.metadata.readonly). Never logs a token or key. */
 (function () {
   'use strict';
-  var INBOX = '1gTlRsu_nVCdeErA6uykcsGc3IikESxa2';
+  var INBOX = '1XG4HwM2GM1H7FGIR2n3AP6MrWIheF1om'; // 01 Audio
+  var INBOX_PARENT = '1gTlRsu_nVCdeErA6uykcsGc3IikESxa2'; // 00 Inbox
   var ROOT = '1YztdP5Gd_3Is3SrQ7LXz588nhZXq_KAf';
   var TOKEN_KEY = 'kjb1.google.token.v1';
   var PICK_KEY = 'vbv.drive.inboxFolder.v1';
@@ -47,7 +48,7 @@
   function authState() {
     var tok = tokenOk(), folder = inboxGranted();
     if (tok && folder) return { kind: 'ok', label: 'Drive: signed in' };
-    if (tok && !folder) return { kind: 'pick', label: 'Drive: signed in, pick 00 Inbox' };
+    if (tok && !folder) return { kind: 'pick', label: 'Drive: signed in, pick 01 Audio' };
     return { kind: 'off', label: 'Drive: not signed in' };
   }
   function onAuthChange(f) { authListeners.push(f); return function () { authListeners = authListeners.filter(function (x) { return x !== f; }); }; }
@@ -110,7 +111,7 @@
           state: 'saving', tries: 0, nextAt: 0, at: new Date().toISOString(), seq: Math.max((prev && prev.seq) || 0, (files.get(id) || {}).rev || 0) + 1, drive_id: (files.get(id) || {}).fileId || null, mime: 'audio/wav' });
       });
     }
-    // m3.7: Stitch now writes a plain-text request into 00 Inbox; same queue, lookup-by-name overwrite, and retry as a verse WAV
+    // m3.7: Stitch now writes a plain-text request into the save folder (now 01 Audio); same queue, lookup-by-name overwrite, and retry as a verse WAV
     function saveStitchRequest(spec) {
       spec = spec || {};
       var book = spec.book, chapter = spec.chapter == null ? null : spec.chapter;
@@ -124,7 +125,7 @@
           state: 'saving', tries: 0, nextAt: 0, at: new Date().toISOString(), seq: Math.max((prev && prev.seq) || 0, (files.get(id) || {}).rev || 0) + 1, drive_id: (files.get(id) || {}).fileId || null });
       });
     }
-    // m4.0: whole-passage WAV ('Genesis 1.1-31.wav') into 00 Inbox; same queue, lookup-by-name overwrite and retry as a verse WAV
+    // m4.0: whole-passage WAV ('Genesis 1.1-31.wav') into the save folder (now 01 Audio); same queue, lookup-by-name overwrite and retry as a verse WAV
     function savePassage(file, wav) {
       var ab = wav instanceof ArrayBuffer ? wav : wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength), id = 'passage:' + file;
       return sha256(ab).then(function (sum) {
@@ -181,9 +182,11 @@
       if (parentCache.has(id)) return Promise.resolve(parentCache.get(id));
       return call('GET', API + '/' + encodeURIComponent(id) + '?fields=id,parents&supportsAllDrives=true', tok).then(json).then(function (j) { var p = j.parents || []; parentCache.set(id, p); return p; }, function (e) { if (e.kind === 'http' && e.status === 404) return []; throw e; });
     }
-    // is folder id the Inbox, or a book folder inside 02 KJB verse audio (book -> OT/NT -> root), matched by id only
+    // is folder id 01 Audio itself, matched by id only. 00 Inbox and the 02 KJB verse audio book folders are NOT matched,
+    // so an older same-named file there is never overwritten: the new WAV is created in 01 Audio instead.
     function inTree(folder, tok, depth) {
-      if (folder === INBOX || folder === ROOT) return Promise.resolve(true);
+      if (folder === INBOX) return Promise.resolve(true);
+      if (folder === INBOX_PARENT || folder === ROOT) return Promise.resolve(false);
       if (depth >= 3) return Promise.resolve(false);
       return parentsOf(folder, tok).then(function (ps) {
         var i = 0; function step() { if (i >= ps.length) return false; return inTree(ps[i++], tok, depth + 1).then(function (ok) { return ok || step(); }); } return step();
@@ -243,7 +246,7 @@
     function upload(t) {
       var tok = token();
       if (!tok) return Promise.reject(err('signin', 'Google sign-in has run out'));
-      if (!inboxGranted()) return Promise.reject(err('folder', 'Choose the 00 Inbox folder once'));
+      if (!inboxGranted()) return Promise.reject(err('folder', 'Choose the 01 Audio folder once'));
       var meta = isSide(t) ? {} : props(t);
       var mime = t.mime || 'audio/wav';
       function wrap(e) { if (e && e.kind === 'auth') e.token = tok; throw e; }
@@ -253,12 +256,12 @@
       function create() {
         return send('POST', null, { name: t.file, parents: [INBOX], mimeType: mime, appProperties: meta, properties: meta }, t, tok)
           .then(function (res) { return verify(res, t, tok).then(function (r) { r.replaced = false; return r; }); })
-          .catch(function (e) { if (e.kind === 'http' && e.status === 404) { try { localStorage.removeItem(PICK_KEY); } catch (x) {} throw err('folder', 'Choose the 00 Inbox folder once'); } throw e; });
+          .catch(function (e) { if (e.kind === 'http' && e.status === 404) { try { localStorage.removeItem(PICK_KEY); } catch (x) {} throw err('folder', 'Choose the 01 Audio folder once'); } throw e; });
       }
       function viaLookup(skip) {
         return lookup(t.file, t.id, tok, skip).then(function (list) { return list.length ? patch(list[0].id) : create(); });
       }
-      // Same path as a first whole-passage send: find the exact name in 00 Inbox (or the inbox tree) and overwrite, or create in 00 Inbox.
+      // Same path as a first whole-passage send: find the exact name in 01 Audio and overwrite, or create in 01 Audio.
       // Do not PATCH a remembered fileId that may sit outside 00 Inbox — that is what made verse-by-verse say "Saved" with no WAV in the inbox.
       var p = viaLookup(null);
       return p.catch(function (e) {
@@ -287,7 +290,7 @@
       onVerseSaved: function (f) { savedCbs.push(f); return function () { savedCbs = savedCbs.filter(function (x) { return x !== f; }); }; },
       stateOf: function (id) { var t = items.get(id); if (t) return t.state === 'saved' ? 'saved' : t.state === 'saving' ? 'saving' : 'not-saved'; return files.has(id) ? 'saved' : null; },
       // m4.2 Clear this chapter: forget this device's record of these ids (queued takes not yet in Drive, and the remembered Drive file id).
-      // Local only: no Drive call. A later take finds the same-named file in 00 Inbox by name and overwrites it, as on a fresh device.
+      // Local only: no Drive call. A later take finds the same-named file in 01 Audio by name and overwrites it, as on a fresh device.
       forget: function (ids) { ids.forEach(function (id) { items.delete(id); settle(id, err('cleared', 'Chapter cleared')); if (files.has(id)) { files.delete(id); del('files', id).catch(function () {}); } del('takes', id).catch(function () {}); }); emit(); },
       fileIdOf: function (id) { return (files.get(id) || {}).fileId || null; },
       retry: retry,
@@ -308,14 +311,14 @@
         gapi.load('picker', { callback: function () {
           try {
             var view = new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
-            if (view.setParent) view.setParent(ROOT);
+            if (view.setParent) view.setParent(INBOX_PARENT);
             new google.picker.PickerBuilder().setAppId(cfg.appId).setDeveloperKey(cfg.key).setOAuthToken(tok).addView(view)
-              .setTitle('Choose the folder named 00 Inbox (inside 02 KJB verse audio)')
+              .setTitle('Choose the folder named 01 Audio (inside 00 Inbox)')
               .setCallback(function (d) {
                 if (d.action === google.picker.Action.CANCEL) return rej(err('cancel', 'No folder chosen'));
                 if (d.action !== google.picker.Action.PICKED) return;
                 var doc = (d.docs || [])[0] || {};
-                if (doc.id !== INBOX) return rej(err('wrong', 'That is not the 00 Inbox folder. Choose 00 Inbox inside 02 KJB verse audio.'));
+                if (doc.id !== INBOX) return rej(err('wrong', 'That is not the 01 Audio folder. Choose 01 Audio inside 00 Inbox.'));
                 try { localStorage.setItem(PICK_KEY, INBOX); } catch (e) {}
                 notifyAuth();
                 res(INBOX);

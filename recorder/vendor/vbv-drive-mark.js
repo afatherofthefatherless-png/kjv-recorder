@@ -30,7 +30,7 @@
       btn.setAttribute('aria-label', label);
       btn.removeAttribute('aria-haspopup');
     } else if (kind === 'pick') {
-      btn.setAttribute('aria-label', 'Drive: signed in, pick 00 Inbox. Tap to choose the folder.');
+      btn.setAttribute('aria-label', 'Drive: signed in, pick 01 Audio. Tap to choose the folder.');
     } else {
       btn.setAttribute('aria-label', 'Drive: not signed in. Tap to connect or sign in again.');
     }
